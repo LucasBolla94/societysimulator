@@ -2,13 +2,14 @@
 
 ## O problema que ele resolve
 
-Os anos do jogo são **normais** (365 dias) e, em 1x, **1 dia = 30 segundos**. Então:
+Os anos do jogo são **normais** (365 dias) e, em 1x, **1 dia = 2 minutos** (desde a v0.3; configurável). Então:
 
 | Velocidade | 1 ano leva | 100 anos levam |
 |---|---|---|
-| 1x | ~3 horas | ~12 dias |
-| 25x | ~7 minutos | ~12 horas |
-| 500x (máximo) | ~22 segundos | ~36 minutos* |
+| 0.25x (câmera lenta) | ~49 horas | — |
+| 1x | ~12 horas | ~51 dias |
+| 25x | ~29 minutos | ~2 dias |
+| 500x (máximo) | ~1,5 minuto | ~2,4 horas* |
 
 \* se o computador aguentar (ver [08](08-configuracoes-e-desempenho.md)).
 

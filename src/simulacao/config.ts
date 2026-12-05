@@ -59,6 +59,15 @@ export interface Config {
   facilidadeDomesticacao: number; // 1 = realista; 3 = bem mais fácil
   leitePorVacaPorDia: number; // comida que cada vaca adulta dá ao dono por dia
 
+  // ---------- Recursos e construções ----------
+  arvores: number;
+  anosParaArvoreCrescer: number;
+  pedreiras: number;
+  pedraPorPedreira: number;
+  barreiros: number;
+  velocidadeConstrucao: number; // 1 = normal
+  facilidadeDescobertas: number; // 1 = normal (adobe, alvenaria…)
+
   // ---------- Emoções ----------
   meiaVidaEmocoes: Record<NomeEmocao, number>; // em horas do jogo
   contagioEmocional: number; // 0–1: quanto as emoções passam numa conversa
@@ -80,7 +89,7 @@ export interface Config {
   acompanharFilhos: boolean; // filhos de acompanhados entram na lista sozinhos
 
   // ---------- Tempo ----------
-  segundosPorDia: number; // em 1x: 1 dia do jogo = 30 segundos reais
+  segundosPorDia: number; // em 1x: 1 dia do jogo = 120 segundos reais (2 minutos)
   diasPorAno: number; // anos normais: 365
   velocidades: number[]; // lista de velocidades disponíveis
 
@@ -93,9 +102,9 @@ export interface Config {
   frutosChuvaDeComida: number;
 }
 
-/** Velocidades: 1–5, 10–25 de 5 em 5, depois 50, 75, 100 e de 50 em 50 até 500. */
+/** Velocidades: câmera lenta (0.1–0.5), 1–5, 10–25 de 5 em 5, depois 50, 75, 100 e de 50 em 50 até 500. */
 export const VELOCIDADES_PADRAO = [
-  1, 2, 3, 4, 5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250, 300, 350, 400, 450, 500,
+  0.1, 0.25, 0.5, 1, 2, 3, 4, 5, 10, 15, 20, 25, 50, 75, 100, 150, 200, 250, 300, 350, 400, 450, 500,
 ];
 
 export const CONFIG_PADRAO: Config = {
@@ -142,6 +151,14 @@ export const CONFIG_PADRAO: Config = {
   facilidadeDomesticacao: 1,
   leitePorVacaPorDia: 1.5,
 
+  arvores: 1900,
+  anosParaArvoreCrescer: 8,
+  pedreiras: 90,
+  pedraPorPedreira: 400,
+  barreiros: 80,
+  velocidadeConstrucao: 1,
+  facilidadeDescobertas: 1,
+
   meiaVidaEmocoes: { ...MEIA_VIDA_PADRAO },
   contagioEmocional: 0.12,
 
@@ -158,7 +175,7 @@ export const CONFIG_PADRAO: Config = {
   segundosPausaAviso: 30,
   acompanharFilhos: true,
 
-  segundosPorDia: 30,
+  segundosPorDia: 120,
   diasPorAno: 365,
   velocidades: VELOCIDADES_PADRAO,
 
@@ -175,7 +192,7 @@ export const PRESETS: Record<string, { nome: string; descricao: string; mudancas
   pequeno: {
     nome: 'Vila pequena',
     descricao: '300 pessoas: bom para acompanhar personagens de perto',
-    mudancas: { populacaoInicial: 300, arbustos: 1500, vacasIniciais: 60, ovelhasIniciais: 100, rebanhosIniciais: 8, tamanhoMapa: 400, gruposIniciais: 3 },
+    mudancas: { populacaoInicial: 300, arbustos: 1500, vacasIniciais: 60, ovelhasIniciais: 100, rebanhosIniciais: 8, tamanhoMapa: 400, gruposIniciais: 3, arvores: 650, pedreiras: 35, barreiros: 40 },
   },
   agressivo: {
     nome: 'Povo agressivo',
@@ -192,6 +209,11 @@ export const PRESETS: Record<string, { nome: string; descricao: string; mudancas
     descricao: '20 povos pequenos com idiomas bem diferentes',
     mudancas: { gruposIniciais: 20, diferencaEntreIdiomas: 0.9 },
   },
+  construtores: {
+    nome: 'Construtores',
+    descricao: 'Descobertas e obras mais rápidas: vilas aparecem logo',
+    mudancas: { velocidadeConstrucao: 2.5, facilidadeDescobertas: 4 },
+  },
   pastores: {
     nome: 'Pastores',
     descricao: 'Muitos animais e domesticação mais fácil',
@@ -205,7 +227,7 @@ export const PRESETS: Record<string, { nome: string; descricao: string; mudancas
   grande: {
     nome: 'Mundo grande (PC forte)',
     descricao: '20.000 pessoas num mapa maior',
-    mudancas: { populacaoInicial: 20000, tamanhoMapa: 2000, arbustos: 60000, vacasIniciais: 2500, ovelhasIniciais: 4000, rebanhosIniciais: 200, animaisMax: 40000, gruposIniciais: 40 },
+    mudancas: { populacaoInicial: 20000, tamanhoMapa: 2000, arbustos: 60000, vacasIniciais: 2500, ovelhasIniciais: 4000, rebanhosIniciais: 200, animaisMax: 40000, gruposIniciais: 40, arvores: 15000, pedreiras: 700, barreiros: 600 },
   },
 };
 

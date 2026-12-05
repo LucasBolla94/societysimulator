@@ -13,7 +13,7 @@
 import { Aleatorio, limitar } from './aleatorio';
 import { Config, MINUTOS_POR_DIA, MINUTOS_POR_TICK, TICKS_POR_DIA, type Personalidade } from './config';
 import { EMOCOES, novasEmocoes, sentir, type Emocoes, type NomeEmocao } from './emocoes';
-import type { Animal, Ocorrencia, Pessoa, Rebanho, RegistroPessoa } from './entidades';
+import { materiaisVazios, type Animal, type Construcao, type Ocorrencia, type Pessoa, type Rebanho, type RegistroPessoa } from './entidades';
 import { TRACOS } from './entidades';
 import { Grade } from './grade';
 import { CONCEITOS, criarProtoIdioma, derivarIdioma, mudarPalavra, type Idioma } from './idiomas';
@@ -21,6 +21,8 @@ import { gerarNome } from './nomes';
 import { Terreno } from './terreno';
 import { atualizarPessoa, relacao, ajustarRelacao } from './comportamento';
 import { atualizarAnimais, criarAnimaisIniciais, diaDosAnimais } from './animais';
+import { Recursos } from './recursos';
+import { TIPOS, diaDasConstrucoes, tentarDescobrir } from './construcoes';
 
 export interface RegistroDia {
   dia: number;
@@ -42,6 +44,11 @@ export interface RegistroDia {
   idiomasVivos: number;
   sabemDomesticar: number;
   desigualdade: number; // 0 = todos iguais … 1 = um tem tudo
+  casas: number;
+  obras: number;
+  semTeto: number; // adultos sem casa
+  sabemAdobe: number;
+  sabemAlvenaria: number;
   personalidade: Personalidade;
 }
 
@@ -49,6 +56,8 @@ export interface Evento {
   minuto: number;
   texto: string;
   tipo: 'marco' | 'poder' | 'natureza' | 'pessoa';
+  ids?: number[]; // quem participou (para clicar na linha do tempo)
+  x?: number; z?: number; // onde aconteceu
 }
 
 export type CausaMorte = 'velhice' | 'fome' | 'doenca' | 'cansaco' | 'violencia' | 'meteoro';
@@ -77,6 +86,11 @@ export class Mundo {
   pasto: Float32Array;
   /** 1 = célula de terra onde cresce capim. */
   terraPasto: Uint8Array;
+  /** Árvores, pedreiras e barreiros (materiais de construção). */
+  recursos!: Recursos;
+  /** Construções prontas e obras em andamento. */
+  construcoes = new Map<number, Construcao>();
+  mudouConstrucoes = true;
 
   gradePessoas: Grade;
   gradeAnimais: Grade;
@@ -149,6 +163,7 @@ export class Mundo {
         this.pasto[j * lado + i] = ok ? 100 : 0;
       }
 
+    this.recursos = new Recursos(this);
     if (!criar) return; // carregando um mundo salvo: o estado vem do arquivo
     this.criarIdiomasEPovos();
     criarAnimaisIniciais(this);
@@ -261,6 +276,12 @@ export class Mundo {
       fala: null,
       conhece: new Set(),
       comida: 0,
+      carga: materiaisVazios(),
+      larId: 0,
+      obraId: 0,
+      tarefa: '',
+      emCasa: false,
+      alvoRecurso: -1,
       curralX: -1e9, curralZ: -1e9,
       queixaId: 0,
       ultimaBriga: -1e12,
@@ -283,6 +304,15 @@ export class Mundo {
   unir(a: Pessoa, b: Pessoa, registrar: boolean): void {
     a.parceiroId = b.id;
     b.parceiroId = a.id;
+    // o casal passa a morar junto, na melhor das duas casas
+    // (casa dos pais não conta: o casal novo vai querer construir a própria)
+    const dosPais = (l: Construcao, x: Pessoa) => l.donoId === x.maeId || l.donoId === x.paiId;
+    const candidatas = [a.larId, b.larId].map((id) => (id ? this.construcoes.get(id) : undefined))
+      .filter((l): l is Construcao => !!l && !dosPais(l, a) && !dosPais(l, b));
+    if (candidatas.length) {
+      const melhor = candidatas.reduce((x, y) => (TIPOS[y.tipo].nivel > TIPOS[x.tipo].nivel ? y : x));
+      a.larId = melhor.id; b.larId = melhor.id;
+    }
     ajustarRelacao(a, b.id, registrar ? 40 : 60);
     ajustarRelacao(b, a.id, registrar ? 40 : 60);
     if (!registrar) return;
@@ -292,7 +322,7 @@ export class Mundo {
     const povos = misto ? ` Eles são de povos diferentes${a.idiomaNativo !== b.idiomaNativo ? ' e de idiomas diferentes' : ''}.` : '';
     const primeiroMisto = misto && !this.marcos.has('casal-misto');
     this.registrar('casal', `${a.nome} e ${b.nome} formaram um casal.${povos}`, [a.id, b.id], primeiroMisto ? 3 : 2, `afeto entre eles ${Math.round(relacao(a, b.id))}`);
-    if (misto) this.marco('casal-misto', `${a.nome} e ${b.nome} formaram o primeiro casal entre povos diferentes.`);
+    if (misto) this.marco('casal-misto', `${a.nome} e ${b.nome} formaram o primeiro casal entre povos diferentes.`, [a.id, b.id]);
   }
 
   // =========================================================
@@ -319,20 +349,22 @@ export class Mundo {
       this.diario.push(o);
       if (importancia >= 2) for (const f of this.ouvintesAviso) f(o);
     }
-    if (importancia === 3) this.evento(texto, 'pessoa');
+    if (importancia === 3) this.evento(texto, 'pessoa', envolvidos);
   }
 
-  evento(texto: string, tipo: Evento['tipo']): void {
-    const e = { minuto: this.minuto, texto, tipo };
+  evento(texto: string, tipo: Evento['tipo'], ids?: number[], x?: number, z?: number): void {
+    const e: Evento = { minuto: this.minuto, texto, tipo };
+    if (ids && ids.length) e.ids = ids;
+    if (x !== undefined && z !== undefined) { e.x = x; e.z = z; }
     this.eventos.push(e);
     if (this.eventos.length > 600) this.eventos.shift();
     for (const f of this.ouvintes) f(e);
   }
 
-  marco(chave: string, texto: string): void {
+  marco(chave: string, texto: string, ids?: number[], x?: number, z?: number): void {
     if (this.marcos.has(chave)) return;
     this.marcos.add(chave);
-    this.evento(texto, 'marco');
+    this.evento(texto, 'marco', ids, x, z);
   }
 
   /** Começa a acompanhar uma pessoa (e, se pedir, a família próxima). */
@@ -407,8 +439,8 @@ export class Mundo {
     if (par && par.parceiroId === p.id) par.parceiroId = 0;
     // os animais ficam sem dono (continuam mansos); a família ou outros podem ficar com eles
     for (const a of this.animais) if (a.donoId === p.id) { a.donoId = 0; a.mansidao = Math.min(a.mansidao, 85); }
-    if (causa === 'fome') this.marco('primeira-fome', `${p.nome} foi a primeira pessoa a morrer de fome.`);
-    if (causa === 'violencia') this.marco('primeira-violencia', `${p.nome} foi a primeira pessoa morta numa briga.`);
+    if (causa === 'fome') this.marco('primeira-fome', `${p.nome} foi a primeira pessoa a morrer de fome.`, [p.id]);
+    if (causa === 'violencia') this.marco('primeira-violencia', `${p.nome} foi a primeira pessoa morta numa briga.`, [p.id]);
   }
 
   // =========================================================
@@ -435,9 +467,11 @@ export class Mundo {
           if (!pai) continue;
           const lingua = pai.idiomaNativo;
           p.fluencia[lingua] = Math.min(100, (p.fluencia[lingua] ?? 0) + 0.15);
-          if (idade > 8 && pai.conhece.has('domesticacao') && !p.conhece.has('domesticacao')) p.conhece.add('domesticacao');
+          if (idade > 8) for (const k of pai.conhece) p.conhece.add(k);
         }
       }
+      // descobertas de técnicas de construção
+      tentarDescobrir(this, p);
 
       // parto
       if (p.gravidaDesde >= 0 && this.minuto - p.gravidaDesde >= c.gestacaoDias * MINUTOS_POR_DIA) {
@@ -463,11 +497,13 @@ export class Mundo {
         p.parceiroId = 0; par.parceiroId = 0;
         sentir(p.emocoes, p.p, 'tristeza', 35); sentir(par.emocoes, par.p, 'tristeza', 35);
         this.registrar('separacao', `${p.nome} e ${par.nome} se separaram.`, [p.id, par.id], 2, 'brigas e mágoas acumuladas');
-        this.marco('primeira-separacao', `${p.nome} e ${par.nome} protagonizaram a primeira separação.`);
+        this.marco('primeira-separacao', `${p.nome} e ${par.nome} protagonizaram a primeira separação.`, [p.id, par.id]);
       }
     }
 
     diaDosAnimais(this);
+    this.recursos.crescer(this);
+    diaDasConstrucoes(this);
     if (this.diaDoAno === 1) this.mudarIdiomas();
     this.registrarDia();
     this.verificarMarcos();
@@ -491,6 +527,7 @@ export class Mundo {
     if (pai && pai.idiomaNativo !== mae.idiomaNativo) filho.fluencia[pai.idiomaNativo] = 3;
     filho.maeId = mae.id;
     filho.paiId = pai?.id ?? 0;
+    filho.larId = mae.larId;
     filho.fome = 10;
     filho.lugarComidaX = mae.lugarComidaX; filho.lugarComidaZ = mae.lugarComidaZ;
     const reg = this.registro.get(filho.id)!;
@@ -510,7 +547,7 @@ export class Mundo {
     this.totalNascimentos++;
     if (filho.geracao > this.maiorGeracao) {
       this.maiorGeracao = filho.geracao;
-      this.evento(`Nasceu ${filho.nome}, a primeira pessoa da geração ${filho.geracao}.`, 'marco');
+      this.evento(`Nasceu ${filho.nome}, a primeira pessoa da geração ${filho.geracao}.`, 'marco', [filho.id]);
     }
     return filho;
   }
@@ -543,7 +580,7 @@ export class Mundo {
   registrarDia(): void {
     const ps = this.pessoas.filter((p) => p.saude !== -999);
     const n = ps.length || 1;
-    let fome = 0, bem = 0, idade = 0, casais = 0, sabem = 0;
+    let fome = 0, bem = 0, idade = 0, casais = 0, sabem = 0, semTeto = 0, adobe = 0, alvenaria = 0;
     const pers: Personalidade = { abertura: 0, responsabilidade: 0, extroversao: 0, amabilidade: 0, instabilidade: 0 };
     const em = Object.fromEntries(EMOCOES.map((k) => [k, 0])) as Emocoes;
     const falados = new Set<number>();
@@ -554,10 +591,14 @@ export class Mundo {
       idade += this.idadeAnos(p);
       if (this.porId.has(p.parceiroId)) casais++;
       if (p.conhece.has('domesticacao')) sabem++;
+      if (p.conhece.has('adobe')) adobe++;
+      if (p.conhece.has('alvenaria')) alvenaria++;
+      if (!p.larId && this.idadeAnos(p) >= 16) semTeto++;
       for (const t of TRACOS) pers[t] += p.p[t];
       for (const k of EMOCOES) em[k] += p.emocoes[k];
       falados.add(p.idiomaNativo);
-      riqueza.push((this.rebanhoDe.get(p.id) ?? 0) * 5 + p.comida);
+      const lar = p.larId ? this.construcoes.get(p.larId) : undefined;
+      riqueza.push((this.rebanhoDe.get(p.id) ?? 0) * 5 + p.comida + (lar && lar.donoId === p.id ? TIPOS[lar.tipo].nivel * 10 : 0));
     }
     for (const t of TRACOS) pers[t] = +(pers[t] / n).toFixed(1);
     for (const k of EMOCOES) em[k] = +(em[k] / n).toFixed(1);
@@ -574,7 +615,10 @@ export class Mundo {
       nascimentos: this.nascHoje, mortes: this.mortesHoje, roubos: this.roubosHoje, brigas: this.brigasHoje,
       fomeMedia: +(fome / n).toFixed(1), bemEstar: +(bem / n).toFixed(1), emocoes: em,
       idadeMedia: +(idade / n).toFixed(1), casais: Math.round(casais / 2), frutos: Math.round(frutos),
-      idiomasVivos: falados.size, sabemDomesticar: sabem, desigualdade: +gini(riqueza).toFixed(3), personalidade: pers,
+      idiomasVivos: falados.size, sabemDomesticar: sabem, desigualdade: +gini(riqueza).toFixed(3),
+      casas: [...this.construcoes.values()].filter((o) => o.pronta && TIPOS[o.tipo].lar).length,
+      obras: [...this.construcoes.values()].filter((o) => !o.pronta).length,
+      semTeto, sabemAdobe: adobe, sabemAlvenaria: alvenaria, personalidade: pers,
     });
   }
 
@@ -610,13 +654,18 @@ export class Mundo {
       }
     }
     for (const a of this.animais) if (Math.hypot(a.x - x, a.z - z) < r) a.vivo = false;
+    for (const o of [...this.construcoes.values()]) if (Math.hypot(o.x - x, o.z - z) < r) {
+      this.construcoes.delete(o.id);
+      this.mudouConstrucoes = true;
+      for (const p of this.pessoas) { if (p.larId === o.id) { p.larId = 0; sentir(p.emocoes, p.p, 'tristeza', 40); } if (p.obraId === o.id) p.obraId = 0; }
+    }
     for (let i = 0; i < this.arbustoFrutos.length; i++) {
       if (Math.hypot(this.arbustoX[i] - x, this.arbustoZ[i] - z) < r * 1.3) {
         this.arbustoFrutos[i] = 0;
         this.arbustoQueimadoAte[i] = this.minuto + 60 * MINUTOS_POR_DIA;
       }
     }
-    this.evento(`☄️ Um meteoro caiu do céu. ${mortos} pessoa(s) morreram.`, 'poder');
+    this.evento(`☄️ Um meteoro caiu do céu. ${mortos} pessoa(s) morreram.`, 'poder', [], x, z);
     this.limparMortos();
     return { mortos };
   }
@@ -637,13 +686,13 @@ export class Mundo {
       sentir(p.emocoes, p.p, 'curiosidade', 40);
       this.lembrar(p, 'Viu comida cair do céu');
     });
-    this.evento('🍎 Uma chuva de comida caiu do céu.', 'poder');
+    this.evento('🍎 Uma chuva de comida caiu do céu.', 'poder', [], x, z);
   }
 
   /** Poder de experimento: muda uma emoção de todos num raio. */
   ondaDeEmocao(x: number, z: number, emocao: NomeEmocao, forca: number): void {
     this.gradePessoas.vizinhos(x, z, 40, (k) => { const p = this.pessoas[k]; sentir(p.emocoes, p.p, emocao, forca); });
-    this.evento(`✨ Uma onda de ${emocao} tomou conta das pessoas.`, 'poder');
+    this.evento(`✨ Uma onda de ${emocao} tomou conta das pessoas.`, 'poder', [], x, z);
   }
 }
 

@@ -25,7 +25,7 @@ export function desenharAcompanhados(m: Mundo, acoes: AcoesAcomp): void {
     return `<div class="item" data-id="${id}"><span title="${dom.nome}">${EMOJI[dom.nome]}</span><div>${p.nome} <span class="sub">${Math.floor(m.idadeAnos(p))} anos</span><div class="sub">${NOME_ESTADO[p.estado]}</div></div><button class="remover" data-rem="${id}">✕</button></div>`;
   }).join('');
   el.innerHTML = `
-    <div class="titulo-caixa"><span>⭐ Acompanhados (${ids.length})</span></div>
+    <div class="dica contagem">${ids.length} pessoa(s)</div>
     ${ids.length ? linhas : '<div class="vazio">Clique numa pessoa e use <b>⭐ Acompanhar</b> para seguir a história dela (e da família). Tudo fica registrado para exportar.</div>'}
     <div class="acoes">
       <button id="btnExportar" ${ids.length ? '' : 'disabled'} title="Baixa um texto pronto para colar numa IA e criar o roteiro">📤 Exportar histórias</button>
@@ -35,12 +35,18 @@ export function desenharAcompanhados(m: Mundo, acoes: AcoesAcomp): void {
     if (rem) { acoes.remover(Number(rem)); e.stopPropagation(); return; }
     acoes.selecionar(Number(it.dataset.id));
   }));
-  $('btnExportar')?.addEventListener('click', () => {
-    const { texto, json } = exportarHistorias(m, ids);
-    const base = `historias-seed${m.cfg.seed}-ano${m.ano}`;
-    baixar(texto, `${base}.md`, 'text/markdown;charset=utf-8');
-    setTimeout(() => baixar(json, `${base}.json`, 'application/json'), 400);
-  });
+  $('btnExportar')?.addEventListener('click', () => exportarAcompanhados(m));
+}
+
+/** Baixa as histórias dos acompanhados (texto para IA + dados em JSON). */
+export function exportarAcompanhados(m: Mundo): boolean {
+  const ids = [...m.acompanhados];
+  if (!ids.length) return false;
+  const { texto, json } = exportarHistorias(m, ids);
+  const base = `historias-seed${m.cfg.seed}-ano${m.ano}`;
+  baixar(texto, `${base}.md`, 'text/markdown;charset=utf-8');
+  setTimeout(() => baixar(json, `${base}.json`, 'application/json'), 400);
+  return true;
 }
 
 // ------------------------------------------------------------

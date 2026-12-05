@@ -7,7 +7,7 @@ import type { Config } from './config';
 import type { Animal, Pessoa } from './entidades';
 import { Mundo } from './mundo';
 
-const VERSAO = 2;
+const VERSAO = 3;
 
 export function salvarMundo(m: Mundo): string {
   const pessoas = m.pessoas.map((p) => ({
@@ -29,6 +29,9 @@ export function salvarMundo(m: Mundo): string {
     arbustoFrutos: Array.from(m.arbustoFrutos),
     arbustoQueimadoAte: Array.from(m.arbustoQueimadoAte),
     pasto: Array.from(m.pasto),
+    construcoes: [...m.construcoes.values()],
+    arvoreMadeira: Array.from(m.recursos.arvoreMadeira),
+    pedraQtd: Array.from(m.recursos.pedraQtd),
     historico: m.historico,
     eventos: m.eventos,
     acompanhados: [...m.acompanhados],
@@ -42,7 +45,7 @@ export function salvarMundo(m: Mundo): string {
 
 export function carregarMundo(texto: string): Mundo {
   const d = JSON.parse(texto);
-  if (!d.versao || d.versao > VERSAO) throw new Error('Arquivo de mundo de uma versão diferente do jogo.');
+  if (!d.versao || d.versao !== VERSAO) throw new Error('Este arquivo é de outra versão do jogo (as regras mudaram). Comece um mundo novo.');
   const m = new Mundo(d.cfg as Config, false);
   m.rng.estado = d.rng;
   m.minuto = d.minuto; m.tick = d.tick; m.proximoId = d.proximoId;
@@ -61,6 +64,9 @@ export function carregarMundo(texto: string): Mundo {
   m.arbustoFrutos.set(d.arbustoFrutos);
   m.arbustoQueimadoAte.set(d.arbustoQueimadoAte);
   m.pasto.set(d.pasto);
+  m.construcoes = new Map((d.construcoes ?? []).map((o: { id: number }) => [o.id, o]));
+  if (d.arvoreMadeira) m.recursos.arvoreMadeira.set(d.arvoreMadeira);
+  if (d.pedraQtd) m.recursos.pedraQtd.set(d.pedraQtd);
   m.historico = d.historico;
   m.eventos = d.eventos;
   m.acompanhados = new Set(d.acompanhados);

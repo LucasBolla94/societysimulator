@@ -33,7 +33,7 @@ Exemplos de perguntas que o jogador deve conseguir testar:
 ## Papel do jogador (deus)
 
 - **Antes de dar play:** configura população, comida/recursos, mutação e evolução, personalidades iniciais e modo de início.
-- **Durante:** controla a velocidade do tempo (pausa, 1x até 25x; 1 dia = 30 s em 1x), usa poderes de deus (meteoro, chuva de comida, seca, doença, incêndio, bênção…) e inspeciona qualquer pessoa (clicar e ver personalidade, memórias e relações).
+- **Durante:** controla a velocidade do tempo (pausa, câmera lenta 0.1x até 500x; 1 dia = 2 min em 1x), usa poderes de deus (meteoro, chuva de comida, seca, doença, incêndio, bênção…) e inspeciona qualquer pessoa (clicar e ver personalidade, memórias e relações).
 - **Depois:** gráficos e linha do tempo com os eventos marcantes ("Ano 12: primeira lei criada").
 
 ## Estilo visual

@@ -35,7 +35,7 @@ Detalhes em [09-modo-laboratorio.md](09-modo-laboratorio.md).
 | Mundo | tamanho do mapa, fertilidade da terra, quantidade de animais |
 | Comida | taxa de crescimento das plantas, frequência de colheitas |
 | Evolução | taxa de mutação dos filhos |
-| Tempo | 1 dia = 30 s em 1x; anos de 365 dias; velocidades 1x–5x, 10x, 15x, 20x, 25x, 50x, 75x, 100x e de 50 em 50 até 500x; pausa (ver [08](08-configuracoes-e-desempenho.md)) |
+| Tempo | 1 dia = 2 min em 1x (v0.3); anos de 365 dias; câmera lenta 0.1x/0.25x/0.5x; velocidades 1x–5x, 10x, 15x, 20x, 25x, 50x, 75x, 100x e de 50 em 50 até 500x; pausa (ver [08](08-configuracoes-e-desempenho.md)) |
 | Modo | Gênese / Era Moderna |
 | Seed | número que gera o mundo (para repetir experimentos) |
 | Economia | começar com escambo (Gênese) ou com dinheiro (Era Moderna) |

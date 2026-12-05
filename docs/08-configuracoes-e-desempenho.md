@@ -12,7 +12,7 @@ Decidido em 2026-12-05 ([decisão 0007](decisoes/0007-tempo-configuracao-desempe
 
 | Item | Valor |
 |---|---|
-| Velocidade normal (1x) | **1 dia do jogo = 30 segundos** |
+| Velocidade normal (1x) | **1 dia do jogo = 2 minutos** (v0.3; configurável na tela inicial). Câmera lenta: 0.1x, 0.25x, 0.5x |
 | Velocidades | 1x–5x, 10x, 15x, 20x, 25x, 50x, 75x, 100x e de 50 em 50 até **500x** (lista configurável) |
 | Pausa | sim |
 

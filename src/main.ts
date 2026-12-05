@@ -10,9 +10,12 @@ import { carregarMundo, salvarMundo } from './simulacao/salvar';
 import { Cena, type Formato, type ModoCor } from './visual/cena';
 import { Gravador, baixar } from './visual/gravador';
 import { iniciarTelaConfig } from './interface/configuracao';
-import { atualizarHistoria, atualizarNumeros, atualizarRelogio, desenharGrafico } from './interface/painel';
+import { aoClicarNaHistoria, atualizarHistoria, atualizarNumeros, atualizarRelogio, desenharGrafico } from './interface/painel';
 import { desenharFicha, type AcoesFicha } from './interface/ficha';
-import { Avisos, desenharAcompanhados } from './interface/acompanhados';
+import { Avisos, desenharAcompanhados, exportarAcompanhados } from './interface/acompanhados';
+import { LinhaTempo, Minimapa } from './interface/mapa';
+import { ativarDicas, ativarRecolhiveis, cursorEmoji } from './interface/dicas';
+import type { Evento } from './simulacao/mundo';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -22,13 +25,45 @@ let mundo: Mundo | null = null;
 let velocidade = 1;
 let pausado = false;
 let acumulado = 0;
-let ferramenta: 'inspecionar' | 'meteoro' | 'comida' | 'emocao' = 'inspecionar';
+type Ferramenta = 'inspecionar' | 'meteoro' | 'comida' | 'emocao';
+let ferramenta: Ferramenta = 'inspecionar' as Ferramenta;
 let avancando: { alvoMinuto: number; inicioMinuto: number; cancelar: boolean; avisos: number } | null = null;
 let ultimoPainel = 0;
 let ultimoAcomp = 0;
 let ultimoQuadro = performance.now();
 let velMedida = 0;
 let modoLimpo = false;
+let ultimoMapa = 0;
+let ultimaLinha = 0;
+
+ativarDicas();
+ativarRecolhiveis();
+const minimapa = new Minimapa($<HTMLCanvasElement>('minimapa'), (x, z) => { cena.seguir = false; cena.focar(x, z); });
+const linhaTempo = new LinhaTempo($<HTMLCanvasElement>('linhaTempoCanvas'), $('linhaTempoDica'), irParaEvento);
+aoClicarNaHistoria(irParaEvento);
+
+/** Clicou num acontecimento (linha do tempo ou história): vai até quem participou ou até o lugar. */
+function irParaEvento(e: Evento): void {
+  if (!mundo) return;
+  const vivo = e.ids?.map((id) => mundo!.pessoa(id)).find((p) => p && p.saude !== -999);
+  if (vivo) { selecionar(vivo); cena.aproximar(vivo.x, vivo.z); return; }
+  if (e.ids?.length && mundo.registro.has(e.ids[0])) {
+    // a pessoa já morreu: mostra onde aconteceu (se souber) e avisa
+    mostrarToast(`${mundo.registro.get(e.ids[0])!.nome} não está mais vivo(a).`);
+  }
+  if (e.x !== undefined && e.z !== undefined) cena.aproximar(e.x, e.z, 40);
+}
+
+let toastTimer = 0;
+function mostrarToast(texto: string): void {
+  const d = $('dicaFlutuante');
+  d.textContent = texto;
+  d.style.left = `${window.innerWidth / 2 - 120}px`;
+  d.style.top = '70px';
+  d.classList.remove('escondido');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => d.classList.add('escondido'), 2500);
+}
 
 const avisos = new Avisos((id) => selecionarId(id), () => { acumulado = 0; });
 
@@ -47,7 +82,11 @@ function comecar(m: Mundo): void {
     if (avancando) { avancando.avisos++; return; }
     avisos.mostrar(m, o, m.cfg.pausarNosAvisos, m.cfg.segundosPausaAviso);
   });
-  for (const id of ['barraTopo', 'painel', 'ferramentas', 'legenda', 'ladoDireito', 'dicaTeclas']) $(id).classList.remove('escondido');
+  for (const id of ['barraTopo', 'painel', 'ferramentas', 'ladoDireito']) $(id).classList.remove('escondido');
+  $('legenda').classList.toggle('escondido', !$<HTMLInputElement>('mostrarLegenda').checked);
+  $('linhaTempo').classList.toggle('escondido', !$<HTMLInputElement>('mostrarLinhaTempo').checked);
+  minimapa.montar(m);
+  linhaTempo.montar(m);
   montarVelocidades(m.cfg.velocidades);
   atualizarLegenda();
   atualizarHistoria(m, true);
@@ -56,52 +95,106 @@ function comecar(m: Mundo): void {
 }
 
 // ---------------- velocidades ----------------
+// Botões rápidos + "mais devagar / mais rápido" que andam pela lista inteira (0.1x até 500x).
+let listaVel: number[] = [1];
 function montarVelocidades(lista: number[]): void {
+  listaVel = [...lista].sort((a, b) => a - b);
   const caixa = $('velocidades');
   caixa.innerHTML = '';
-  const pausa = document.createElement('button');
-  pausa.textContent = '⏸ Pausa';
-  pausa.title = 'Pausar (barra de espaço)';
-  pausa.addEventListener('click', () => { pausado = !pausado; marcarVelocidade(); });
-  caixa.appendChild(pausa);
-  for (const v of lista) {
+  for (const v of [0.25, 1, 5, 25, 100].filter((v) => listaVel.includes(v))) {
     const b = document.createElement('button');
     b.textContent = `${v}x`;
     b.dataset.v = String(v);
-    b.addEventListener('click', () => { velocidade = v; pausado = false; if (avisos.pausando) avisos.continuar(); marcarVelocidade(); });
+    b.dataset.dica = v < 1 ? 'Câmera lenta' : v === 1 ? 'Velocidade normal' : `${v} vezes mais rápido`;
+    b.addEventListener('click', () => definirVelocidade(v));
     caixa.appendChild(b);
   }
   marcarVelocidade();
 }
-function marcarVelocidade(): void {
-  $('velocidades').querySelectorAll('button').forEach((b) => {
-    const el = b as HTMLButtonElement;
-    el.classList.toggle('ativo', el.dataset.v ? !pausado && Number(el.dataset.v) === velocidade : pausado);
-  });
+function definirVelocidade(v: number): void {
+  velocidade = v;
+  pausado = false;
+  if (avisos.pausando) avisos.continuar();
+  marcarVelocidade();
 }
+function mudarVelocidade(dir: 1 | -1): void {
+  let i = listaVel.findIndex((v) => v >= velocidade);
+  if (i < 0) i = listaVel.length - 1;
+  if (listaVel[i] !== velocidade && dir < 0) i++; // velocidade fora da lista
+  definirVelocidade(listaVel[Math.max(0, Math.min(listaVel.length - 1, i + dir))]);
+}
+function alternarPausa(): void {
+  if (avisos.pausando) { avisos.continuar(); pausado = false; } else pausado = !pausado;
+  marcarVelocidade();
+}
+function duracaoDia(): string {
+  if (!mundo) return '';
+  const s = mundo.cfg.segundosPorDia / velocidade;
+  return s >= 60 ? `1 dia = ${+(s / 60).toFixed(1)} min` : s >= 1 ? `1 dia = ${+s.toFixed(1)} s` : `${+(1 / s).toFixed(1)} dias por segundo`;
+}
+function marcarVelocidade(): void {
+  $('velocidades').querySelectorAll<HTMLButtonElement>('button').forEach((b) => b.classList.toggle('ativo', !pausado && Number(b.dataset.v) === velocidade));
+  const bp = $('btnPausa');
+  bp.textContent = pausado ? '▶' : '⏸';
+  bp.classList.toggle('ativo', pausado);
+  $('velTexto').textContent = pausado ? 'Pausado' : `${velocidade}x`;
+  $('velExplica').textContent = pausado ? 'Espaço continua' : duracaoDia();
+}
+$('btnPausa').addEventListener('click', alternarPausa);
+$('btnMaisDevagar').addEventListener('click', () => mudarVelocidade(-1));
+$('btnMaisRapido').addEventListener('click', () => mudarVelocidade(1));
 
 // ---------------- ferramentas ----------------
+const CURSOR: Record<Ferramenta, string> = { inspecionar: '', meteoro: cursorEmoji('☄️'), comida: cursorEmoji('🍎'), emocao: cursorEmoji('✨') };
+function escolherFerramenta(f: Ferramenta): void {
+  ferramenta = f;
+  document.querySelectorAll<HTMLElement>('#ferramentas button[data-ferramenta]').forEach((o) => o.classList.toggle('ativo', o.dataset.ferramenta === f));
+  cena.renderer.domElement.style.cursor = CURSOR[f];
+}
 document.querySelectorAll<HTMLButtonElement>('#ferramentas button[data-ferramenta]').forEach((b) =>
-  b.addEventListener('click', () => {
-    ferramenta = b.dataset.ferramenta as typeof ferramenta;
-    document.querySelectorAll('#ferramentas button[data-ferramenta]').forEach((o) => o.classList.toggle('ativo', o === b));
-    cena.renderer.domElement.style.cursor = ferramenta === 'inspecionar' ? '' : 'crosshair';
-  }),
+  b.addEventListener('click', () => escolherFerramenta(b.dataset.ferramenta as Ferramenta)),
 );
 $<HTMLSelectElement>('selCores').addEventListener('change', (e) => { cena.modoCor = (e.target as HTMLSelectElement).value as ModoCor; atualizarLegenda(); });
 $<HTMLSelectElement>('selGrafico').addEventListener('change', () => mundo && desenharGrafico(mundo));
 $<HTMLSelectElement>('selFormato').addEventListener('change', (e) => cena.definirFormato((e.target as HTMLSelectElement).value as Formato));
-$('btnNovo').addEventListener('click', () => { pausado = true; marcarVelocidade(); telaConfig.mostrar(); });
-$('btnSalvar').addEventListener('click', () => {
-  if (!mundo) return;
-  baixar(salvarMundo(mundo), `mundo-seed${mundo.cfg.seed}-ano${mundo.ano}-dia${mundo.diaDoAno}.json`, 'application/json');
+// ---------------- menu ☰ ----------------
+function fecharMenus(): void { $('menuPrincipal').classList.add('escondido'); $('menuMostrar').classList.add('escondido'); }
+$('btnMenu').addEventListener('click', (e) => { e.stopPropagation(); $('menuMostrar').classList.add('escondido'); $('menuPrincipal').classList.toggle('escondido'); });
+$('btnMostrar').addEventListener('click', (e) => { e.stopPropagation(); $('menuPrincipal').classList.add('escondido'); $('menuMostrar').classList.toggle('escondido'); });
+$('menuMostrar').addEventListener('click', (e) => e.stopPropagation());
+document.addEventListener('click', fecharMenus);
+function alternarModoLimpo(): void {
+  modoLimpo = !modoLimpo;
+  for (const id of ['barraTopo', 'painel', 'ferramentas', 'ladoDireito', 'avisos']) $(id).classList.toggle('escondido', modoLimpo);
+  $('legenda').classList.toggle('escondido', modoLimpo || !$<HTMLInputElement>('mostrarLegenda').checked);
+  $('linhaTempo').classList.toggle('escondido', modoLimpo || !$<HTMLInputElement>('mostrarLinhaTempo').checked);
+  if (modoLimpo) mostrarToast('Modo limpo: aperte H para ver os painéis de novo');
+}
+const abrirAjuda = (abrir: boolean) => $('telaAjuda').classList.toggle('escondido', !abrir);
+$('btnFecharAjuda').addEventListener('click', () => abrirAjuda(false));
+$('telaAjuda').addEventListener('click', (e) => { if (e.target === $('telaAjuda')) abrirAjuda(false); });
+document.querySelectorAll<HTMLButtonElement>('#menuPrincipal button[data-menu]').forEach((b) => b.addEventListener('click', () => {
+  const acao = b.dataset.menu;
+  fecharMenus();
+  if (acao === 'novo') { pausado = true; marcarVelocidade(); telaConfig.mostrar(); }
+  else if (acao === 'salvar' && mundo) baixar(salvarMundo(mundo), `mundo-seed${mundo.cfg.seed}-ano${mundo.ano}-dia${mundo.diaDoAno}.json`, 'application/json');
+  else if (acao === 'exportar' && mundo) { if (!exportarAcompanhados(mundo)) mostrarToast('Primeiro acompanhe alguém (⭐ na ficha da pessoa).'); }
+  else if (acao === 'limpo') alternarModoLimpo();
+  else if (acao === 'ajuda') abrirAjuda(true);
+}));
+$<HTMLInputElement>('arquivoMundo2').addEventListener('change', async (e) => {
+  const arq = (e.target as HTMLInputElement).files?.[0];
+  fecharMenus();
+  if (!arq) return;
+  try { comecar(carregarMundo(await arq.text())); } catch (err) { alert('Não consegui abrir esse arquivo: ' + (err as Error).message); }
+  (e.target as HTMLInputElement).value = '';
 });
-$('btnMostrar').addEventListener('click', () => $('menuMostrar').classList.toggle('escondido'));
 const ligar = (id: string, fn: (v: boolean) => void) => $<HTMLInputElement>(id).addEventListener('change', (e) => fn((e.target as HTMLInputElement).checked));
 ligar('mostrarFalas', (v) => (cena.rotulos.mostrarFalas = v));
 ligar('mostrarEmocoes', (v) => (cena.rotulos.mostrarEmocoes = v));
 ligar('mostrarNomes', (v) => (cena.rotulos.mostrarNomes = v));
 ligar('mostrarLegenda', (v) => $('legenda').classList.toggle('escondido', !v));
+ligar('mostrarLinhaTempo', (v) => $('linhaTempo').classList.toggle('escondido', !v));
 
 // ---------------- gravar ----------------
 $('btnGravar').addEventListener('click', async () => {
@@ -145,17 +238,19 @@ document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).
 window.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement).tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !mundo) return;
-  if (e.code === 'Space') {
-    if (avisos.pausando) avisos.continuar(); else pausado = !pausado;
-    marcarVelocidade();
-    e.preventDefault();
-  } else if (e.code === 'KeyH') {
-    modoLimpo = !modoLimpo;
-    for (const id of ['barraTopo', 'painel', 'ferramentas', 'ladoDireito', 'dicaTeclas', 'avisos']) $(id).classList.toggle('escondido', modoLimpo);
-    $('legenda').classList.toggle('escondido', modoLimpo || !$<HTMLInputElement>('mostrarLegenda').checked);
-  } else if (e.code === 'KeyF' && cena.selecionada) {
-    cena.seguir = !cena.seguir;
-  }
+  if (!$('telaInicial').classList.contains('escondido')) return;
+  if (e.code === 'Escape') { fecharMenus(); abrirAjuda(false); if (ferramenta !== 'inspecionar') escolherFerramenta('inspecionar'); return; }
+  if (e.code === 'Space') { alternarPausa(); e.preventDefault(); }
+  else if (e.code === 'KeyH') alternarModoLimpo();
+  else if (e.code === 'KeyF' && cena.selecionada) cena.seguir = !cena.seguir;
+  else if (e.code === 'KeyM') { $('menuPrincipal').classList.toggle('escondido'); }
+  else if (e.key === '?' || e.code === 'F1') { abrirAjuda($('telaAjuda').classList.contains('escondido')); e.preventDefault(); }
+  else if (e.key === '+' || e.code === 'Equal' || e.code === 'NumpadAdd') mudarVelocidade(1);
+  else if (e.key === '-' || e.code === 'Minus' || e.code === 'NumpadSubtract') mudarVelocidade(-1);
+  else if (e.code === 'Digit1') escolherFerramenta('inspecionar');
+  else if (e.code === 'Digit2') escolherFerramenta('meteoro');
+  else if (e.code === 'Digit3') escolherFerramenta('comida');
+  else if (e.code === 'Digit4') escolherFerramenta('emocao');
 });
 
 // ---------------- seleção / ficha / acompanhados ----------------
@@ -194,7 +289,7 @@ function atualizarLegenda(): void {
   else if (m === 'idade') l.innerHTML = c('hsl(216,75%,50%)', 'Criança') + c('hsl(108,75%,50%)', 'Adulto') + c('hsl(0,75%,50%)', 'Idoso');
   else if (m === 'fome') l.innerHTML = c('hsl(119,85%,50%)', 'Satisfeito') + c('hsl(0,85%,50%)', 'Faminto');
   else if (m === 'emocao') l.innerHTML = EMOCOES.map((k: NomeEmocao) => c(COR_EMOCAO[k], `${EMOJI[k]} ${NOME_EMOCAO[k]}`)).join('');
-  else if (m === 'estado') l.innerHTML = c('#9fb4c8', 'Passeando') + c('#3fae3f', 'Comendo') + c('#e08a2e', 'Caçando') + c('#8d6e63', 'Domesticando') + c('#4b5fa8', 'Dormindo') + c('#f2d43a', 'Conversando') + c('#111111', 'Roubando') + c('#ff2020', 'Brigando') + c('#9b7fe0', 'Com medo');
+  else if (m === 'estado') l.innerHTML = c('#9fb4c8', 'Passeando') + c('#3fae3f', 'Comendo') + c('#e08a2e', 'Caçando') + c('#8d6e63', 'Domesticando') + c('#4b5fa8', 'Dormindo') + c('#1fb5c9', 'Construindo') + c('#f2d43a', 'Conversando') + c('#111111', 'Roubando') + c('#ff2020', 'Brigando') + c('#9b7fe0', 'Com medo');
   else l.innerHTML = c('hsl(238,80%,50%)', 'Baixo') + c('hsl(119,80%,50%)', 'Médio') + c('hsl(0,80%,50%)', 'Alto');
 }
 
@@ -253,7 +348,7 @@ function quadro(agora: number): void {
   }
 
   const alpha = avancando || pausado || pausaAviso ? 1 : Math.min(1, acumulado / MINUTOS_POR_TICK);
-  cena.desenhar(alpha, agora);
+  cena.desenhar(alpha, agora, pausado || pausaAviso || avancando ? 0 : (MINUTOS_POR_DIA / m.cfg.segundosPorDia) * velocidade);
 
   if (gravador.gravando) {
     const s = Math.floor(gravador.segundos);
@@ -271,6 +366,15 @@ function quadro(agora: number): void {
       // não redesenha enquanto o mouse está em cima (para dar para clicar nos botões)
       if (!fichaEl.matches(':hover')) desenharFicha(m, cena.selecionada, acoesFicha);
     }
+  }
+  if (agora - ultimoMapa > 250 && !modoLimpo && !$('ladoDireito').classList.contains('recolhido')) {
+    ultimoMapa = agora;
+    const t = cena.controles.target;
+    minimapa.desenhar(t, cena.camera.position.distanceTo(t), cena.selecionada);
+  }
+  if (agora - ultimaLinha > 1000 && !modoLimpo) {
+    ultimaLinha = agora;
+    linhaTempo.desenhar();
   }
   if (agora - ultimoAcomp > 1000 && !modoLimpo) {
     ultimoAcomp = agora;

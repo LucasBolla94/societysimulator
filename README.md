@@ -58,7 +58,12 @@ society simulator/
 
 ## Status
 
-🟢 **Versão 0.2** jogável:
+🟢 **Versão 0.3** jogável:
+- **Tempo mais calmo:** 1 dia = 2 min em 1x, câmera lenta (0.1x, 0.25x, 0.5x) até 500x
+- **Construções:** tendas, cabanas, casas de barro e de pedra, fogueiras, depósitos e celeiros. Cada família junta madeira, palha, barro, pedra e couro e constrói a própria casa; o grupo constrói junto
+- **Interface nova:** abas, menu ☰, painéis recolhíveis, mini-mapa, linha do tempo, dicas em todos os botões
+
+Da versão 0.2:
 - 2.000 pessoas com **personalidade, 6 emoções e relações**; reações em cadeia (roubo, briga, fofoca, perdão, traição, luto, separação)
 - **10 povos com idiomas próprios** que mudam com o tempo; conversas em **balões** com tradução; aprender idiomas convivendo
 - **Vacas e ovelhas selvagens** que precisam ser **domesticadas** (cercados, leite, abate, roubo de gado)

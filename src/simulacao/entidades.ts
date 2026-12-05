@@ -18,7 +18,41 @@ export type EstadoPessoa =
   | 'brigando'
   | 'consolando'
   | 'isolado'
-  | 'com-medo';
+  | 'com-medo'
+  | 'construindo'
+  | 'indo-casa';
+
+// ------------------------------------------------------------
+// MATERIAIS E CONSTRUÇÕES
+// ------------------------------------------------------------
+export type Material = 'madeira' | 'pedra' | 'palha' | 'barro' | 'couro';
+export const MATERIAIS: Material[] = ['madeira', 'pedra', 'palha', 'barro', 'couro'];
+export const NOME_MATERIAL: Record<Material, string> = { madeira: 'madeira', pedra: 'pedra', palha: 'palha', barro: 'barro', couro: 'couro' };
+export const EMOJI_MATERIAL: Record<Material, string> = { madeira: '🪵', pedra: '🪨', palha: '🌾', barro: '🟤', couro: '🟫' };
+export type Materiais = Record<Material, number>;
+export function materiaisVazios(): Materiais { return { madeira: 0, pedra: 0, palha: 0, barro: 0, couro: 0 }; }
+
+export type TipoConstrucao = 'tenda' | 'cabana' | 'casa_barro' | 'casa_pedra' | 'fogueira' | 'deposito' | 'celeiro';
+
+export interface Construcao {
+  id: number;
+  tipo: TipoConstrucao;
+  x: number;
+  z: number;
+  rot: number;
+  donoId: number; // quem começou (família); 0 = do grupo
+  grupoId: number;
+  comunitaria: boolean;
+  pronta: boolean;
+  entregue: Materiais;
+  trabalhoFeito: number; // pessoa-horas
+  iniciadaEm: number;
+  concluidaEm: number;
+  ultimoTrabalho: number;
+  estoque: number; // comida guardada
+  substitui: number; // id da construção que esta vai substituir (melhoria da casa)
+  abandonada: boolean;
+}
 
 export interface Memoria {
   minuto: number;
@@ -88,6 +122,12 @@ export interface Pessoa {
   // conhecimento e posses
   conhece: Set<string>;
   comida: number;
+  carga: Materiais; // materiais que está carregando
+  larId: number; // casa onde mora (0 = sem casa)
+  obraId: number; // obra em que está trabalhando (0 = nenhuma)
+  tarefa: string; // o que está fazendo na obra (para mostrar na ficha)
+  emCasa: boolean; // dormindo dentro de casa (fica invisível)
+  alvoRecurso: number; // índice do recurso que está coletando (-1 = nenhum)
   curralX: number;
   curralZ: number;
   /** Pessoa de quem quer reclamar com os outros (fofoca/denúncia). 0 = ninguém. */
@@ -171,4 +211,5 @@ export const NOME_ESTADO: Record<EstadoPessoa, string> = {
   socializando: 'Conversando', 'seguindo-mae': 'Seguindo a mãe', domesticando: 'Tentando domesticar um animal',
   pastoreando: 'Cuidando do rebanho', roubando: 'Roubando!', brigando: 'Brigando!', consolando: 'Consolando alguém',
   isolado: 'Triste, sozinho(a)', 'com-medo': 'Com medo, procurando o grupo',
+  construindo: 'Trabalhando numa obra', 'indo-casa': 'Indo para casa',
 };

@@ -18,6 +18,7 @@ import type { Animal, Pessoa } from './entidades';
 import { montarFrase, type Assunto } from './idiomas';
 import type { Mundo } from './mundo';
 import { procurarAnimalParaDomesticar, procurarAnimalSelvagem, tentarDomesticar, abaterAnimalProprio } from './animais';
+import { agirObra, avaliarObra, celeiroComComida, fogueiraPerto, usarCeleiro, usarEstoqueDoLar, CONHECIMENTOS } from './construcoes';
 
 const VEL_PESSOA = 0.3; // unidades por minuto
 const RAIO_COMER = 1.6;
@@ -104,8 +105,23 @@ export function atualizarPessoa(m: Mundo, p: Pessoa): void {
   // ---- 4. agir ----
   switch (p.estado) {
     case 'dormindo':
-      if (p.energia >= 100 || (!m.ehNoite && p.energia > 75)) { p.estado = 'vagando'; p.timer = 0; }
+      if (p.emCasa) {
+        // dormir em casa descansa mais e acalma
+        p.energia = Math.min(100, p.energia + c.energiaRecuperadaPorHora * horas * 0.4);
+        if ((m.tick + p.id) % 6 === 0) { p.emocoes.medo *= 0.9; sentir(p.emocoes, p.p, 'felicidade', 0.4); }
+      }
+      if (p.energia >= 100 || (!m.ehNoite && p.energia > 75)) { p.estado = 'vagando'; p.timer = 0; p.emCasa = false; }
       break;
+    case 'indo-casa': {
+      const chegou = mover(m, p, VEL_PESSOA * p.genVelocidade);
+      if (!chegou && (p.x - p.alvoX) ** 2 + (p.z - p.alvoZ) ** 2 > 4) break;
+      if (p.tarefa === 'celeiro') { usarCeleiro(m, p); p.estado = 'vagando'; p.timer = 0; p.tarefa = ''; break; }
+      usarEstoqueDoLar(m, p);
+      if (p.tarefa === 'dormir') { p.estado = 'dormindo'; p.emCasa = true; } else { p.estado = 'vagando'; p.timer = 0; }
+      p.tarefa = '';
+      break;
+    }
+    case 'construindo': agirObra(m, p, VEL_PESSOA * p.genVelocidade); break;
     case 'indo-comer':
     case 'comendo': agirComer(m, p); break;
     case 'cacando': agirCacar(m, p); break;
@@ -140,7 +156,7 @@ function decidir(m: Mundo, p: Pessoa, idade: number): void {
   p.timer = 4 + m.rng.inteiro(0, 4);
   if (p.estado === 'dormindo') return;
   const ocupado = p.estado === 'indo-comer' || p.estado === 'comendo' || p.estado === 'cacando' || p.estado === 'domesticando' ||
-    p.estado === 'roubando' || p.estado === 'brigando' || p.estado === 'consolando';
+    p.estado === 'roubando' || p.estado === 'brigando' || p.estado === 'consolando' || p.estado === 'construindo' || p.estado === 'indo-casa';
   const adulto = idade >= 12;
 
   // --- notas básicas (necessidades × personalidade × emoções) ---
@@ -198,6 +214,13 @@ function decidir(m: Mundo, p: Pessoa, idade: number): void {
     }
   }
 
+  // obras: construir o lar, melhorar a casa, ajudar o grupo (calcula de vez em quando, para não pesar)
+  let obra: { nota: number; acao: () => void } | null = null;
+  if (adulto && (p.obraId || (m.tick + p.id) % 3 === 0)) obra = avaliarObra(m, p, idade);
+  // à noite, quem tem fogueira perto vai conversar em volta dela
+  const hora = m.hora;
+  const fog = hora >= 18 && hora < 22.5 && notaSocial > 10 ? fogueiraPerto(m, p, 70) : undefined;
+
   let escolha = 'explorar', melhor = notaExplorar;
   const considerar = (k: string, v: number) => { if (v > melhor) { melhor = v; escolha = k; } };
   considerar('dormir', notaDormir > 40 ? notaDormir : 0);
@@ -210,19 +233,43 @@ function decidir(m: Mundo, p: Pessoa, idade: number): void {
   considerar('brigar', notaBrigar);
   considerar('consolar', notaConsolar);
   considerar('domesticar', notaDomesticar);
+  considerar('obra', obra ? obra.nota : 0);
+  if (fog) considerar('fogueira', notaSocial + 25);
   // crianças pequenas seguem a mãe (a não ser que precisem comer ou dormir)
   if (idade < 6 && m.porId.has(p.maeId) && escolha !== 'comer' && escolha !== 'dormir') {
     if (!ocupado) p.estado = 'seguindo-mae';
     return;
   }
 
-  // já está no meio de algo? só troca se a nova ação for bem mais urgente
-  if (ocupado && escolha !== 'dormir' && escolha !== 'brigar' && escolha !== 'medo') return;
+  // já está no meio de algo? só troca se a nova ação for bem mais urgente (sono, briga, medo, fome forte)
+  if (ocupado && escolha !== 'dormir' && escolha !== 'brigar' && escolha !== 'medo' && !(escolha === 'comer' && p.fome > 60 && p.estado === 'construindo')) return;
+  if (p.estado === 'indo-casa' && escolha === 'dormir') return;
 
   switch (escolha) {
-    case 'dormir': p.estado = 'dormindo'; return;
+    case 'dormir': {
+      // vai dormir em casa, se tiver uma não muito longe
+      const lar = p.larId ? m.construcoes.get(p.larId) : undefined;
+      if (lar && lar.pronta && (lar.x - p.x) ** 2 + (lar.z - p.z) ** 2 < 150 * 150 && p.energia > 8) {
+        p.estado = 'indo-casa'; p.tarefa = 'dormir'; p.alvoX = lar.x; p.alvoZ = lar.z; p.timer = 30;
+      } else p.estado = 'dormindo';
+      return;
+    }
+    case 'obra': obra!.acao(); return;
+    case 'fogueira': {
+      const ang = m.rng.entre(0, Math.PI * 2), r = m.rng.entre(2.5, 4.5);
+      p.alvoX = fog!.x + Math.cos(ang) * r; p.alvoZ = fog!.z + Math.sin(ang) * r;
+      p.estado = 'socializando'; p.timer = 10;
+      return;
+    }
     case 'comer': {
       if (p.estado === 'indo-comer' || p.estado === 'comendo' || p.estado === 'cacando') return;
+      // comida guardada em casa (a família divide) ou no celeiro do grupo
+      const lar = p.larId ? m.construcoes.get(p.larId) : undefined;
+      if (lar && lar.pronta && lar.estoque >= 1 && (lar.x - p.x) ** 2 + (lar.z - p.z) ** 2 < 60 * 60) {
+        p.estado = 'indo-casa'; p.tarefa = 'comer'; p.alvoX = lar.x; p.alvoZ = lar.z; p.timer = 20; return;
+      }
+      const cel = p.fome > 55 ? celeiroComComida(m, p) : undefined;
+      if (cel) { p.estado = 'indo-casa'; p.tarefa = 'celeiro'; p.alvoX = cel.x; p.alvoZ = cel.z; p.timer = 20; return; }
       if (procurarArbusto(m, p)) { p.estado = 'indo-comer'; return; }
       if (p.fome > 70 && abaterAnimalProprio(m, p)) return;
       if (p.fome > 50) {
@@ -317,9 +364,10 @@ function agirCacar(m: Mundo, p: Pessoa): void {
     a.vivo = false;
     p.fome = Math.max(0, p.fome - m.cfg.saciedadeCarne);
     p.comida += a.especie === 'vaca' ? 4 : 2; // sobra carne para levar
+    p.carga.couro = Math.min(12, p.carga.couro + (a.especie === 'vaca' ? 3 : 1.5)); // e o couro
     sentir(p.emocoes, p.p, 'felicidade', 10);
-    p.estado = 'vagando'; p.timer = 0; p.alvoAnimal = null;
-    m.marco('primeira-caca', `${p.nome} caçou ${a.especie === 'vaca' ? 'uma vaca' : 'uma ovelha'} selvagem pela primeira vez na história.`);
+    p.estado = p.obraId ? 'construindo' : 'vagando'; p.timer = p.obraId ? 20 : 0; p.alvoAnimal = null;
+    m.marco('primeira-caca', `${p.nome} caçou ${a.especie === 'vaca' ? 'uma vaca' : 'uma ovelha'} selvagem pela primeira vez na história.`, [p.id]);
   }
 }
 
@@ -379,8 +427,8 @@ function agirConsolar(m: Mundo, p: Pessoa): void {
 // ============================================================
 function roubar(m: Mundo, ladrao: Pessoa, vitima: Pessoa): void {
   let levou = '';
-  if (vitima.comida > 0) {
-    const q = Math.min(vitima.comida, 2 + m.rng.inteiro(0, 2));
+  if (vitima.comida >= 1) {
+    const q = Math.min(Math.floor(vitima.comida), 2 + m.rng.inteiro(0, 2));
     vitima.comida -= q;
     ladrao.comida += q;
     levou = `${q} porç${q > 1 ? 'ões' : 'ão'} de comida`;
@@ -412,7 +460,7 @@ function roubar(m: Mundo, ladrao: Pessoa, vitima: Pessoa): void {
   const motivo = textoMotivo(ladrao, ['fome', 'raiva', 'amabilidade']);
   if (!vitimaViu && testemunhas.length === 0) {
     m.registrar('roubo-secreto', `${ladrao.nome} roubou ${levou} de ${vitima.nome} sem ninguém ver.`, [ladrao.id], 2, motivo);
-    m.marco('primeiro-roubo', `${ladrao.nome} cometeu o primeiro roubo da história: levou ${levou} de ${vitima.nome}.`);
+    m.marco('primeiro-roubo', `${ladrao.nome} cometeu o primeiro roubo da história: levou ${levou} de ${vitima.nome}.`, [ladrao.id, vitima.id]);
     return;
   }
   for (const w of testemunhas) { ajustarRelacao(w, ladrao.id, -15); sentir(w.emocoes, w.p, 'raiva', 8); sentir(w.emocoes, w.p, 'medo', 5); }
@@ -422,7 +470,7 @@ function roubar(m: Mundo, ladrao: Pessoa, vitima: Pessoa): void {
   sentir(vitima.emocoes, vitima.p, 'tristeza', 10);
   ajustarRelacao(vitima, ladrao.id, -45);
   m.registrar('roubo', `${ladrao.nome} roubou ${levou} de ${vitima.nome}.`, [ladrao.id, vitima.id, ...testemunhas.map((w) => w.id)], 2, motivo);
-  m.marco('primeiro-roubo', `${ladrao.nome} cometeu o primeiro roubo da história: levou ${levou} de ${vitima.nome}.`);
+  m.marco('primeiro-roubo', `${ladrao.nome} cometeu o primeiro roubo da história: levou ${levou} de ${vitima.nome}.`, [ladrao.id, vitima.id]);
 
   // REAÇÃO DA VÍTIMA: depende das emoções + personalidade
   const e = vitima.emocoes, t = vitima.p;
@@ -496,7 +544,7 @@ function brigar(m: Mundo, a: Pessoa, b: Pessoa): void {
     sentir(venc.emocoes, venc.p, 'tristeza', venc.p.amabilidade / 4);
   } else {
     m.registrar('briga', `${a.nome} brigou com ${b.nome}; ${venc.nome} levou a melhor.`, [a.id, b.id], 2, motivo);
-    m.marco('primeira-briga', `${a.nome} e ${b.nome} tiveram a primeira briga da história.`);
+    m.marco('primeira-briga', `${a.nome} e ${b.nome} tiveram a primeira briga da história.`, [a.id, b.id]);
   }
 }
 
@@ -544,7 +592,7 @@ function conversar(m: Mundo, a: Pessoa, b: Pessoa, idadeA: number): void {
       const idi = m.idiomas.get(de);
       if (idi) {
         m.registrar('idioma', `${o.nome} aprendeu a falar ${idi.nome}.`, [o.id], 2, textoMotivo(o, ['abertura', 'curiosidade']));
-        m.marco(`bilingue-${de}`, `${o.nome} foi a primeira pessoa de fora a aprender ${idi.nome}.`);
+        m.marco(`bilingue-${de}`, `${o.nome} foi a primeira pessoa de fora a aprender ${idi.nome}.`, [o.id]);
       }
     }
   };
@@ -564,7 +612,7 @@ function conversar(m: Mundo, a: Pessoa, b: Pessoa, idadeA: number): void {
       if (!m.marcos.has(chave)) {
         m.marcos.add(chave); // cada par de povos só uma vez
         const na = m.idiomas.get(a.idiomaNativo)?.nome ?? '?', nb = m.idiomas.get(b.idiomaNativo)?.nome ?? '?';
-        m.marco('primeiro-encontro', `Primeiro encontro entre povos diferentes: ${a.nome} (fala ${na}) e ${b.nome} (fala ${nb}) tentaram conversar, mas não se entenderam.`);
+        m.marco('primeiro-encontro', `Primeiro encontro entre povos diferentes: ${a.nome} (fala ${na}) e ${b.nome} (fala ${nb}) tentaram conversar, mas não se entenderam.`, [a.id, b.id]);
         m.registrar('encontro', `${a.nome} (fala ${na}) encontrou ${b.nome} (fala ${nb}). Não se entenderam.`, [a.id, b.id], 2, textoMotivo(a, ['curiosidade']));
       }
     }
@@ -602,7 +650,7 @@ function conversar(m: Mundo, a: Pessoa, b: Pessoa, idadeA: number): void {
       ajustarRelacao(parA, a.id, -60); ajustarRelacao(parA, b.id, -50);
       parA.queixaId = a.id;
       m.registrar('traicao', `${parA.nome} descobriu que ${a.nome} se envolveu com ${b.nome}.`, [parA.id, a.id, b.id], 3, textoMotivo(parA, ['raiva', 'tristeza']));
-      m.marco('primeira-traicao', `${parA.nome} descobriu a primeira traição da história: ${a.nome} e ${b.nome}.`);
+      m.marco('primeira-traicao', `${parA.nome} descobriu a primeira traição da história: ${a.nome} e ${b.nome}.`, [parA.id, a.id, b.id]);
     }
   } else if (atrito) {
     // dois "difíceis" conversando: discussão
@@ -618,12 +666,13 @@ function conversar(m: Mundo, a: Pessoa, b: Pessoa, idadeA: number): void {
   } else if (e.tristeza > 55) {
     assunto = 'desabafar';
     if (b.p.amabilidade > 50) { a.emocoes.tristeza = Math.max(0, a.emocoes.tristeza - b.p.amabilidade / 10); ajustarRelacao(a, b.id, 5); }
-  } else if (a.conhece.has('domesticacao') && !b.conhece.has('domesticacao') && m.rng.chance(0.5)) {
+  } else if (ensinavel(a, b) && m.rng.chance(0.5)) {
+    const k = ensinavel(a, b)!;
     assunto = 'ensinar';
     sentir(b.emocoes, b.p, 'curiosidade', 15);
     if (b.emocoes.curiosidade > 25 && m.rng.chance((b.p.abertura + b.emocoes.curiosidade) / 12000)) {
-      b.conhece.add('domesticacao');
-      m.registrar('aprendeu', `${b.nome} aprendeu com ${a.nome} a domesticar animais.`, [b.id, a.id], 2, textoMotivo(b, ['abertura', 'curiosidade']));
+      b.conhece.add(k);
+      m.registrar('aprendeu', `${b.nome} aprendeu com ${a.nome} a ${CONHECIMENTOS[k] ?? k}.`, [b.id, a.id], 2, textoMotivo(b, ['abertura', 'curiosidade']));
     }
   } else if (e.medo > 50) {
     assunto = 'medo';
@@ -635,7 +684,7 @@ function conversar(m: Mundo, a: Pessoa, b: Pessoa, idadeA: number): void {
       sentir(a.emocoes, a.p, 'felicidade', 12); sentir(b.emocoes, b.p, 'felicidade', 5);
       ajustarRelacao(a, b.id, 12); ajustarRelacao(b, a.id, 3);
       m.registrar('ajuda', `${b.nome} dividiu comida com ${a.nome}.`, [b.id, a.id], 1, textoMotivo(b, ['amabilidade']));
-      m.marco('primeira-partilha', `${b.nome} dividiu comida com ${a.nome}: o primeiro gesto de generosidade registrado.`);
+      m.marco('primeira-partilha', `${b.nome} dividiu comida com ${a.nome}: o primeiro gesto de generosidade registrado.`, [b.id, a.id]);
     }
   } else if (romance) {
     assunto = 'namorar';
@@ -665,6 +714,12 @@ function conversar(m: Mundo, a: Pessoa, b: Pessoa, idadeA: number): void {
   contagiar(a.emocoes, b.emocoes, relacao(a, b.id), m.cfg.contagioEmocional * 0.5);
   const f = montarFrase(m.rng, idi, assunto, alvoNome);
   a.fala = { texto: f.texto, traducao: f.traducao, ate: m.minuto + DURACAO_FALA, falhou: false };
+}
+
+/** Algo que A sabe e B ainda não (para ensinar numa conversa). */
+function ensinavel(a: Pessoa, b: Pessoa): string | undefined {
+  for (const k of a.conhece) if (!b.conhece.has(k)) return k;
+  return undefined;
 }
 
 /** Fala rápida (numa briga, consolo…), no idioma nativo de quem fala. */

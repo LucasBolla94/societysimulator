@@ -43,9 +43,11 @@ select, input[type='number'], textarea {
 .grade-config { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
 .grade-config section h3 { margin: 14px 0 8px; font-size: 15px; color: var(--destaque); }
 .grade-config section h3:first-child { margin-top: 0; }
-.grade-config label { display: block; margin-bottom: 10px; font-size: 13px; }
-.grade-config label input[type='number'], .grade-config label select { display: block; width: 100%; margin-top: 3px; }
-.grade-config input[type='range'] { width: 100%; }
+#telaInicial section label { display: block; margin-bottom: 10px; font-size: 13px; }
+#telaInicial section label > input[type='number'], #telaInicial section label > select { display: block; width: 100%; margin-top: 3px; }
+#telaInicial input[type='range'] { width: 100%; }
+#telaInicial section h3 { margin: 14px 0 8px; font-size: 15px; color: var(--destaque); }
+#telaInicial section h3:first-child { margin-top: 0; }
 .linha { display: flex; gap: 6px; }
 .linha input { width: 50% !important; }
 label.check { display: flex !important; gap: 8px; align-items: center; }
@@ -130,7 +132,6 @@ button.grande { font-size: 18px; padding: 12px 30px; background: var(--destaque)
 #menuMostrar { position: absolute; bottom: 42px; left: 0; background: var(--fundo); border: 1px solid var(--borda); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; white-space: nowrap; }
 #btnGravar.gravando { background: #d62f2f; border-color: #d62f2f; color: #fff; font-weight: 700; }
 #indicadorGravando { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); background: #d62f2f; color: #fff; font-weight: 700; padding: 4px 12px; border-radius: 20px; z-index: 6; font-size: 13px; }
-#dicaTeclas { position: fixed; bottom: 62px; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--fraco); background: var(--fundo); padding: 4px 8px; border-radius: 8px; z-index: 4; }
 
 /* avisos dos acompanhados */
 #avisos { position: fixed; top: 110px; left: 50%; transform: translateX(-50%); z-index: 8; display: flex; flex-direction: column; gap: 8px; width: min(560px, 92vw); }
@@ -157,3 +158,107 @@ button.grande { font-size: 18px; padding: 12px 30px; background: var(--destaque)
 #ficha details { margin-top: 8px; }
 #ficha .bio { white-space: pre-wrap; font-size: 12px; color: #d9dde6; max-height: 260px; overflow: auto; }
 .medidor.emo { grid-template-columns: 118px 1fr 32px; }
+
+/* =================== v0.3: interface nova =================== */
+/* abas da tela inicial */
+.abas { display: flex; gap: 4px; border-bottom: 1px solid var(--borda); margin-bottom: 18px; flex-wrap: wrap; }
+.abas button { border: none; border-radius: 8px 8px 0 0; background: transparent; padding: 9px 14px; color: var(--fraco); }
+.abas button:hover { background: rgba(255,255,255,0.06); color: var(--texto); }
+.abas button.ativo { background: rgba(255,179,71,0.14); color: var(--destaque); border-bottom: 2px solid var(--destaque); font-weight: 600; }
+.aba-conteudo { min-height: 330px; }
+.duas-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.linha input[type='number'] { flex: 1; width: auto !important; }
+.linha button { padding: 4px 10px; }
+.resumo-config { background: rgba(255,255,255,0.04); border: 1px solid var(--borda); border-radius: 12px; padding: 14px 16px; }
+#cfgResumo div { margin: 6px 0; font-size: 14px; }
+.rodape-config { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 18px; border-top: 1px solid var(--borda); padding-top: 16px; }
+.rodape-config .erro { flex: 1; margin: 0; }
+#cfgJson { height: 330px; }
+.linha-construcao { display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--borda); font-size: 13px; }
+.linha-construcao .emoji { font-size: 24px; text-align: center; }
+.tag { display: inline-block; font-size: 11px; background: rgba(255,179,71,0.16); color: var(--destaque); border-radius: 10px; padding: 0 7px; margin-left: 4px; }
+
+/* barra de cima */
+.menu-principal { position: relative; }
+.menu-flutuante { position: absolute; top: 42px; left: 0; z-index: 30; min-width: 250px; background: rgba(18,22,32,0.97); border: 1px solid var(--borda); border-radius: 12px; padding: 6px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 12px 40px rgba(0,0,0,0.5); }
+.menu-flutuante.para-cima { top: auto; bottom: 42px; padding: 10px 12px; gap: 6px; min-width: 210px; }
+.menu-flutuante > button, .menu-flutuante .item-menu { text-align: left; border: none; background: transparent; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; white-space: nowrap; }
+.menu-flutuante > button:hover, .menu-flutuante .item-menu:hover { background: rgba(255,255,255,0.1); }
+.menu-flutuante .item-menu input { display: none; }
+.menu-flutuante hr { border: none; border-top: 1px solid var(--borda); margin: 4px 0; width: 100%; }
+.controle-vel { display: flex; align-items: center; gap: 6px; }
+.vel-atual { display: flex; flex-direction: column; align-items: center; min-width: 120px; line-height: 1.15; }
+.vel-atual b { font-size: 17px; }
+#btnPausa { min-width: 38px; font-size: 15px; }
+#velocidades { margin-left: 6px; }
+
+/* painéis laterais recolhíveis */
+.lateral { transition: transform 0.25s ease; }
+#painel { overflow: visible; display: block; }
+#painel .rolagem { height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
+#painel.recolhido { transform: translateX(calc(-100% - 14px)); }
+#ladoDireito.recolhido { transform: translateX(calc(100% + 14px)); }
+.puxador { position: absolute; top: 0; width: 26px; height: 46px; padding: 0; background: var(--fundo); border: 1px solid var(--borda); border-radius: 8px; font-size: 12px; pointer-events: auto; z-index: 2; }
+.esquerda .puxador { right: -32px; }
+.direita .puxador { left: -32px; }
+.caixa .titulo-caixa { cursor: pointer; user-select: none; margin-bottom: 0; }
+.caixa:not(.fechada) .titulo-caixa { margin-bottom: 8px; }
+.caixa .seta { color: var(--fraco); transition: transform 0.2s; }
+.caixa.fechada .seta { transform: rotate(-90deg); }
+.caixa.fechada .corpo { display: none; }
+.caixa .corpo select#selGrafico { width: 100%; margin-bottom: 6px; font-size: 12px; }
+#numeros { background: none; border: none; padding: 0; }
+#numerosConstrucoes .tipos { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+#numerosConstrucoes .chip { background: rgba(255,255,255,0.07); border-radius: 12px; padding: 2px 9px; font-size: 13px; }
+.grade2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 13px; }
+.grade2 .n { font-weight: 700; font-size: 16px; }
+.grade2 .n.pequeno { font-size: 14px; }
+.grade2 .r, .grade2 .r { color: var(--fraco); font-size: 11px; }
+#historia li.clicavel { cursor: pointer; }
+#historia li.clicavel:hover { background: rgba(255,255,255,0.06); }
+#ladoDireito > .caixa[data-caixa='acompanhados'] { flex-shrink: 0; }
+#acompanhados { max-height: 26vh; overflow: auto; }
+#acompanhados .contagem { margin-bottom: 4px; }
+#ladoDireito > .caixa[data-caixa='minimapa'] { flex-shrink: 0; margin-top: auto; }
+#minimapa { width: 100%; height: 190px; display: block; cursor: crosshair; border-radius: 6px; }
+
+/* linha do tempo */
+#linhaTempo { position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%); width: max(320px, calc(100vw - 740px)); height: 36px; background: var(--fundo); border: 1px solid var(--borda); border-radius: 10px; z-index: 5; }
+#linhaTempoCanvas { width: 100%; height: 100%; display: block; }
+#linhaTempoDica { position: absolute; bottom: 44px; transform: translateX(-50%); width: 260px; background: rgba(12,14,22,0.97); border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; font-size: 12px; pointer-events: none; }
+#linhaTempoDica .quando { display: block; color: var(--destaque); font-size: 11px; margin-bottom: 2px; }
+
+/* barra de ferramentas com nomes */
+#ferramentas { max-width: 98vw; flex-wrap: wrap; justify-content: center; }
+#ferramentas label { display: flex; align-items: center; gap: 5px; }
+
+/* dicas flutuantes */
+#dicaFlutuante { position: fixed; z-index: 60; max-width: 280px; background: #0d1018; color: #eef1f6; border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 6px 10px; font-size: 12px; pointer-events: none; box-shadow: 0 6px 20px rgba(0,0,0,0.5); }
+
+/* ajuda */
+.sobreposicao.clara { background: rgba(8,10,16,0.65); }
+.cartao-config.medio { width: min(820px, 94vw); position: relative; }
+.cartao-config h2 { margin-top: 0; }
+.cartao-config p { line-height: 1.6; font-size: 14px; }
+.fechar-canto { position: absolute; top: 14px; right: 14px; }
+kbd { background: rgba(255,255,255,0.12); border: 1px solid var(--borda); border-bottom-width: 2px; border-radius: 5px; padding: 0 6px; font-size: 12px; font-family: inherit; }
+
+@media (max-width: 1100px) {
+  .duas-colunas { grid-template-columns: 1fr; }
+  #linhaTempo { width: 90vw; bottom: 110px; }
+}
+/* ajustes de tamanho (v0.3) */
+#barraTopo button { white-space: nowrap; }
+#velocidades { flex-wrap: nowrap; }
+#barraTopo { padding: 6px 12px; gap: 10px; z-index: 9; }
+#ferramentas { flex-wrap: nowrap; gap: 6px; padding: 6px 10px; font-size: 12px; }
+#ferramentas button { padding: 5px 8px; white-space: nowrap; }
+#ferramentas select { max-width: 120px; }
+#ferramentas .avancar input { width: 54px; }
+#painel { bottom: 140px; }
+#ladoDireito { bottom: 64px; }
+#linhaTempo { bottom: 58px; }
+#legenda { bottom: 58px; max-width: 330px; }
+@media (max-width: 1300px) {
+  #ferramentas .rotulo { display: none; }
+}

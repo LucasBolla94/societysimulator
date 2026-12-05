@@ -16,6 +16,8 @@ import type { Mundo } from '../simulacao/mundo';
 import { AnimaisVisual } from './animaisVisual';
 import { Personagens, type ModoCor } from './personagens';
 import { Rotulos } from './rotulos';
+import { ConstrucoesVisual } from './construcoesVisual';
+import { MADEIRA_MAX } from '../simulacao/recursos';
 
 export type { ModoCor };
 export type Formato = 'livre' | '16:9' | '9:16' | '1:1';
@@ -35,6 +37,11 @@ export class Cena {
 
   personagens?: Personagens;
   animais?: AnimaisVisual;
+  construcoes?: ConstrucoesVisual;
+  private arvoresMesh?: THREE.InstancedMesh;
+  private tocosMesh?: THREE.InstancedMesh;
+  private pedreirasMesh?: THREE.InstancedMesh;
+  private ultimaArvore = 0;
   readonly rotulos = new Rotulos();
   private modoCorAtual: ModoCor = 'natural';
   get modoCor(): ModoCor { return this.modoCorAtual; }
@@ -107,6 +114,7 @@ export class Cena {
     this.grupoMundo.clear();
     this.personagens?.dispose();
     this.animais?.dispose();
+    this.construcoes?.dispose();
     this.rotulos.dispose();
     this.selecionada = null;
     const t = mundo.terreno;
@@ -139,30 +147,43 @@ export class Cena {
     agua.position.y = 0.2;
     this.grupoMundo.add(agua);
 
-    // ---------- árvores (decoração) ----------
+    // ---------- árvores (fazem parte da simulação: são cortadas e voltam a crescer) ----------
     const tronco = new THREE.CylinderGeometry(0.35, 0.5, 2.5, 5).translate(0, 1.25, 0);
     const copa1 = new THREE.ConeGeometry(2.2, 3.6, 7).translate(0, 4.0, 0);
     const copa2 = new THREE.ConeGeometry(1.6, 2.8, 7).translate(0, 5.6, 0);
     pintar(tronco, 0x7a5232); pintar(copa1, 0x2f7d3a); pintar(copa2, 0x3a8c44);
     const arvoreGeo = mergeGeometries([tronco, copa1, copa2])!;
-    const nArv = Math.round((tam * tam) / 260);
-    const arvores = new THREE.InstancedMesh(arvoreGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), nArv);
-    let k = 0;
-    for (let i = 0; i < nArv * 3 && k < nArv; i++) {
-      const [x, z] = t.pontoEmTerra(rng);
-      const h = t.altura(x, z);
-      if (h > 16) continue;
-      const esc = rng.entre(0.6, 1.3);
-      this.m4.compose(this.v.set(x, h - 0.2, z), this.q.setFromEuler(this.e.set(0, rng.entre(0, 6), 0)), this.s.set(esc, esc * rng.entre(0.8, 1.3), esc));
-      arvores.setMatrixAt(k, this.m4);
+    const rec = mundo.recursos;
+    const nArv = rec.arvoreX.length;
+    this.arvoresMesh = new THREE.InstancedMesh(arvoreGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), Math.max(1, nArv));
+    this.tocosMesh = new THREE.InstancedMesh(pintar(new THREE.CylinderGeometry(0.45, 0.55, 0.5, 6).translate(0, 0.25, 0), 0x7a5232), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), Math.max(1, nArv));
+    for (let i = 0; i < nArv; i++) {
       this.cor.setHSL(0.3 + rng.entre(-0.05, 0.05), 0.5, rng.entre(0.75, 1.05));
-      arvores.setColorAt(k++, this.cor);
+      this.arvoresMesh.setColorAt(i, this.cor);
     }
-    arvores.count = k;
-    this.grupoMundo.add(arvores);
+    this.atualizarArvores();
+    this.grupoMundo.add(this.arvoresMesh, this.tocosMesh);
 
-    // ---------- pedras (decoração) ----------
-    const pedras = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.7, 0), new THREE.MeshLambertMaterial({ color: 0x9a948c, flatShading: true }), Math.round(nArv / 3));
+    // ---------- pedreiras (de onde vem a pedra) ----------
+    const nPed = rec.pedraX.length;
+    const pedraGeo = mergeGeometries([
+      pintar(new THREE.DodecahedronGeometry(1.4, 0).scale(1, 0.7, 1).translate(0, 0.5, 0), 0x99938b),
+      pintar(new THREE.DodecahedronGeometry(0.9, 0).translate(1.3, 0.4, 0.6), 0x8a847c),
+      pintar(new THREE.DodecahedronGeometry(0.7, 0).translate(-1.1, 0.3, 0.8), 0xa29c94),
+    ])!;
+    this.pedreirasMesh = new THREE.InstancedMesh(pedraGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), Math.max(1, nPed));
+    this.grupoMundo.add(this.pedreirasMesh);
+    // barreiros: manchas de barro na beira da água
+    const barroMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(2.2, 9).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x7a5a3c }), Math.max(1, rec.barroX.length));
+    for (let i = 0; i < rec.barroX.length; i++) {
+      const x = rec.barroX[i], z = rec.barroZ[i];
+      this.m4.compose(this.v.set(x, t.altura(x, z) + 0.08, z), this.q.identity(), this.s.set(1, 1, 1));
+      barroMesh.setMatrixAt(i, this.m4);
+    }
+    this.grupoMundo.add(barroMesh);
+
+    // ---------- pedrinhas (decoração) ----------
+    const pedras = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.5, 0), new THREE.MeshLambertMaterial({ color: 0x9a948c, flatShading: true }), Math.round(nArv / 4));
     for (let i = 0; i < pedras.count; i++) {
       const [x, z] = t.pontoEmTerra(rng);
       const esc = rng.entre(0.4, 1.6);
@@ -188,7 +209,9 @@ export class Cena {
     this.personagens = new Personagens(Math.max(mundo.cfg.populacaoInicial * 2, 3000));
     this.personagens.modoCor = this.modoCorAtual;
     this.animais = new AnimaisVisual(Math.max(1000, mundo.cfg.animaisMax + 500));
-    this.grupoMundo.add(this.personagens.grupo, this.animais.grupo);
+    this.construcoes = new ConstrucoesVisual();
+    mundo.mudouConstrucoes = true;
+    this.grupoMundo.add(this.personagens.grupo, this.animais.grupo, this.construcoes.grupo);
 
     // câmera perto do primeiro povo
     const p0 = mundo.pessoas[0];
@@ -202,12 +225,15 @@ export class Cena {
   // =========================================================
   // DESENHAR UM QUADRO
   // =========================================================
-  desenhar(alpha: number, agora: number): void {
+  /** minPorSeg: minutos do jogo por segundo real na velocidade atual (0 = pausado). */
+  desenhar(alpha: number, agora: number, minPorSeg = 12): void {
     const m = this.mundo;
     if (!m) return;
     this.cicloDia();
-    this.personagens!.atualizar(m, alpha, agora);
+    this.personagens!.atualizar(m, alpha, agora, minPorSeg);
     this.animais!.atualizar(m, alpha, agora);
+    this.construcoes!.atualizar(m, agora);
+    if (agora - this.ultimaArvore > 1500) { this.ultimaArvore = agora; this.atualizarArvores(); }
     this.rotulos.atualizar(m, this.camera, alpha, this.selecionada);
     if (agora - this.ultimaCorArbustos > 400) { this.atualizarCorArbustos(); this.ultimaCorArbustos = agora; }
 
@@ -248,6 +274,36 @@ export class Cena {
     const c = dia.clone().lerp(noiteC, noite).lerp(tarde, Math.max(0, fimTarde) * 0.45);
     this.scene.background = c;
     (this.scene.fog as THREE.Fog).color.copy(c);
+  }
+
+  /** Árvores crescem com a madeira que têm; cortadas viram toco. Pedreiras diminuem. */
+  private atualizarArvores(): void {
+    const m = this.mundo, rec = m.recursos, t = m.terreno;
+    const A = this.arvoresMesh, T = this.tocosMesh, P = this.pedreirasMesh;
+    if (!A || !T || !P) return;
+    let nt = 0;
+    for (let i = 0; i < rec.arvoreX.length; i++) {
+      const x = rec.arvoreX[i], z = rec.arvoreZ[i];
+      const mad = rec.arvoreMadeira[i];
+      const esc = mad < 2 ? 0 : 0.35 + (mad / MADEIRA_MAX) * 0.85;
+      const rot = (i * 2.399) % 6.28;
+      this.m4.compose(this.v.set(x, t.altura(x, z) - 0.2, z), this.q.setFromEuler(this.e.set(0, rot, 0)), this.s.set(esc, esc * (0.9 + (i % 5) * 0.08), esc));
+      A.setMatrixAt(i, this.m4);
+      if (mad < MADEIRA_MAX * 0.6) {
+        this.m4.compose(this.v.set(x, t.altura(x, z) - 0.1, z), this.q.identity(), this.s.set(1, 1, 1));
+        T.setMatrixAt(nt++, this.m4);
+      }
+    }
+    A.instanceMatrix.needsUpdate = true;
+    T.count = nt;
+    T.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < rec.pedraX.length; i++) {
+      const x = rec.pedraX[i], z = rec.pedraZ[i];
+      const esc = 0.3 + (rec.pedraQtd[i] / m.cfg.pedraPorPedreira) * 0.9;
+      this.m4.compose(this.v.set(x, t.altura(x, z) - 0.2, z), this.q.setFromEuler(this.e.set(0, i, 0)), this.s.set(esc, esc, esc));
+      P.setMatrixAt(i, this.m4);
+    }
+    P.instanceMatrix.needsUpdate = true;
   }
 
   private atualizarCorArbustos(): void {

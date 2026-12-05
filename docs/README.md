@@ -23,6 +23,7 @@ Esta pasta é a **memória do projeto**. Regra de ouro: **se decidimos algo, fic
 | 14 | [Psicologia e experimentos](14-psicologia-e-experimentos.md) | Teorias reais que dá para simular + regra de honestidade |
 | 15 | [Cidades e épocas](15-cidades-e-epocas.md) | Cidades aleatórias por seed, da pré-história a hoje |
 | 16 | [Emoções](16-emocoes.md) | As 6 emoções, a ciência por trás e as reações em cadeia |
+| 17 | [Construções](17-construcoes.md) | Como as obras funcionam, o que existe e ideias por época |
 
 ## Pastas
 

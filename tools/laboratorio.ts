@@ -33,7 +33,7 @@ interface Resultado { preset: string; seed: number; mundo: Mundo; segundos: numb
 function linha(m: Mundo): string {
   const r = m.historico[m.historico.length - 1];
   const e = r.emocoes;
-  return `${m.textoData().padEnd(16)} | pop ${String(r.populacao).padStart(5)} | vacas ${String(r.vacas).padStart(4)} ovelhas ${String(r.ovelhas).padStart(4)} dom ${String(r.domesticados).padStart(4)} | fome ${r.fomeMedia.toFixed(0).padStart(2)} | 😊${e.felicidade.toFixed(0)} 😠${e.raiva.toFixed(0)} 🤔${e.curiosidade.toFixed(0)} 😨${e.medo.toFixed(0)} 😢${e.tristeza.toFixed(0)} ❤️${e.amor.toFixed(0)} | roubos ${m.totalRoubos} brigas ${m.totalBrigas} | idiomas ${r.idiomasVivos} | sabem domesticar ${r.sabemDomesticar}`;
+  return `${m.textoData().padEnd(16)} | pop ${String(r.populacao).padStart(5)} | vacas ${String(r.vacas).padStart(4)} ovelhas ${String(r.ovelhas).padStart(4)} dom ${String(r.domesticados).padStart(4)} | fome ${r.fomeMedia.toFixed(0).padStart(2)} | 😊${e.felicidade.toFixed(0)} 😠${e.raiva.toFixed(0)} 🤔${e.curiosidade.toFixed(0)} 😨${e.medo.toFixed(0)} 😢${e.tristeza.toFixed(0)} ❤️${e.amor.toFixed(0)} | roubos ${m.totalRoubos} brigas ${m.totalBrigas} | idiomas ${r.idiomasVivos} | domest. ${r.sabemDomesticar} | casas ${r.casas} obras ${r.obras} sem teto ${r.semTeto} | adobe ${r.sabemAdobe} pedra ${r.sabemAlvenaria}`;
 }
 
 function rodar(preset: string, seedUsada: number): Resultado {

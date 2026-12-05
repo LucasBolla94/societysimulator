@@ -31,7 +31,13 @@ npm run lab -- --anos 50
 | Girar | arrastar com o botão direito |
 | Zoom | rodinha do mouse |
 | Pausar | barra de espaço ou ⏸ |
-| Velocidade | botões 1x … 500x no topo |
+| Velocidade | **🐢 −** / **+ 🐇** no topo (ou teclas **−** e **+**) passam por 0.1x … 500x; atalhos 0.25x, 1x, 5x, 25x, 100x |
+| Menu (novo mundo, salvar, carregar, exportar, ajuda) | **☰ Menu** ou tecla **M** |
+| Ajuda e atalhos | tecla **?** |
+| Ferramentas | teclas **1** (ver) **2** (meteoro) **3** (comida) **4** (emoção); **Esc** volta para ver |
+| Ir para um lugar | clicar ou arrastar no **🗺️ mini-mapa** |
+| Ir até um acontecimento | clicar num ponto da **linha do tempo** (embaixo) ou numa linha da **📜 História** |
+| Esconder um painel | botão **◀ / ▶** do lado dele; clicar no título de uma caixa fecha só ela |
 | Ver uma pessoa | ferramenta 🔍 e clicar nela |
 | Meteoro / chuva de comida | escolher a ferramenta e clicar no mapa |
 | Pular tempo | ⏩ Avançar N anos/dias → Ir |
@@ -43,5 +49,5 @@ npm run lab -- --anos 50
 | Gravar vídeo | **⏺ Gravar** (de novo para parar; o arquivo é baixado) |
 | Onda de emoção (experimentos) | ferramenta **✨** + escolher a emoção + clicar no mapa |
 | O que aparece na tela | **👁️** (balões, emoções, nomes, legenda) |
-| Salvar mundo / carregar | **💾** na barra · **📂 Carregar mundo salvo** na tela inicial |
+| Salvar mundo / carregar | **☰ Menu → Salvar / Carregar** · **📂 Carregar mundo salvo** na tela inicial |
 | Mudar as cores | 🎨 Cores (sexo, idade, fome, o que está fazendo, cada traço de personalidade) |

@@ -9,6 +9,9 @@ import * as THREE from 'three';
 import type { Pessoa } from '../simulacao/entidades';
 import type { Mundo } from '../simulacao/mundo';
 import { emocaoDominante, COR_EMOCAO } from '../simulacao/emocoes';
+import { MATERIAIS, type Material } from '../simulacao/entidades';
+
+const COR_MATERIAL: Record<Material, number> = { madeira: 0x8a6440, pedra: 0x9c968e, palha: 0xd9b45a, barro: 0x9a6b45, couro: 0xa8784a };
 
 export type ModoCor =
   | 'natural' | 'sexo' | 'idade' | 'fome' | 'estado' | 'emocao' | 'povo' | 'idioma'
@@ -18,6 +21,7 @@ const COR_ESTADO: Record<string, number> = {
   vagando: 0x9fb4c8, 'indo-comer': 0x7ed957, comendo: 0x3fae3f, cacando: 0xe08a2e, dormindo: 0x4b5fa8,
   socializando: 0xf2d43a, 'seguindo-mae': 0xd99be0, domesticando: 0x8d6e63, pastoreando: 0xa1887f,
   roubando: 0x111111, brigando: 0xff2020, consolando: 0xff9ec7, isolado: 0x5b7fd1, 'com-medo': 0x9b7fe0,
+  construindo: 0x1fb5c9, 'indo-casa': 0x6d4c41,
 };
 
 const PELE = [new THREE.Color(0xf6dcc0), new THREE.Color(0xd9a77a), new THREE.Color(0xa86f45), new THREE.Color(0x5c3a24)];
@@ -96,6 +100,8 @@ export class Personagens {
     geoOlhos.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geoOlhos.computeVertexNormals();
     mk('olhos', geoOlhos, new THREE.MeshBasicMaterial({ color: 0x1a1a1a }));
+    // carga nas costas (materiais de construção)
+    mk('carga', new THREE.BoxGeometry(0.36, 0.42, 0.22), lambert(), at(0, 1.18, -0.26));
     // sombra redonda no chão
     const sombra = new THREE.CircleGeometry(0.42, 12).rotateX(-Math.PI / 2).translate(0, 0.04, 0);
     mk('sombra', sombra, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
@@ -113,13 +119,17 @@ export class Personagens {
 
   dispose(): void { this.descartar(); }
 
-  atualizar(m: Mundo, alpha: number, agora: number): void {
+  /** minPorSeg = quantos minutos do jogo passam por segundo real (para o passo acompanhar a velocidade). */
+  atualizar(m: Mundo, alpha: number, agora: number, minPorSeg = 12): void {
     if (m.pessoas.length > this.capacidade) this.criar(Math.ceil(m.pessoas.length * 1.5));
     const P = this.partes;
     const n = m.pessoas.length;
     const t = m.terreno;
     const tempo = agora / 1000;
-    let iLongo = 0;
+    // passos por segundo proporcionais à velocidade na tela (≈ 0,3 unidade por minuto do jogo)
+    const velTela = 0.3 * minPorSeg;
+    const freq = velTela > 14 ? 0 : Math.min(14, 2.6 * velTela + 0.5);
+    let iLongo = 0, iCarga = 0;
 
     for (let i = 0; i < n; i++) {
       const p = m.pessoas[i];
@@ -138,14 +148,17 @@ export class Personagens {
         this.e.set(0, Math.PI / 2 - p.direcao, 0);
         this.v.set(x, y, z);
       }
-      this.base.compose(this.v, this.q.setFromEuler(this.e), this.s.set(esc, esc, esc));
+      // dormindo dentro de casa: não aparece
+      const vis = p.emCasa ? 0 : esc;
+      this.base.compose(this.v, this.q.setFromEuler(this.e), this.s.set(vis, vis, vis));
 
       // ---- animação: andar, brigar, conversar ----
-      const fase = tempo * 7 + p.id * 1.7;
+      const fase = tempo * freq * p.genVelocidade + p.id * 1.7;
       let pernaA = 0, bracoA = 0, bracoAberto = 0.07;
-      if (!dormindo && andando) { pernaA = Math.sin(fase) * 0.55; bracoA = -Math.sin(fase) * 0.5; }
-      if (p.estado === 'brigando' && !andando) { bracoA = -1.4 + Math.sin(fase * 2.2) * 0.6; bracoAberto = 0.25; }
-      if (p.fala && !andando && !dormindo) { bracoA = -0.3 + Math.sin(fase * 0.8) * 0.25; }
+      if (!dormindo && andando && freq > 0) { pernaA = Math.sin(fase) * 0.55; bracoA = -Math.sin(fase) * 0.5; }
+      const faseLenta = tempo * 3 + p.id;
+      if (p.estado === 'brigando' && !andando) { bracoA = -1.4 + Math.sin(faseLenta * 3) * 0.6; bracoAberto = 0.25; }
+      if (p.fala && !andando && !dormindo) { bracoA = -0.3 + Math.sin(faseLenta) * 0.25; }
       if (p.estado === 'com-medo') bracoAberto = 0.35;
 
       const setLocal = (nome: string, idx: number) => P[nome].mesh.setMatrixAt(idx, this.tmp.multiplyMatrices(this.base, P[nome].local));
@@ -164,9 +177,17 @@ export class Personagens {
       setLocal('cabelo', i);
       setLocal('olhos', i);
       // sombra fica no chão (sem deitar)
-      this.loc.compose(this.v.set(x, y, z), this.q.identity(), this.s.set(esc * (dormindo ? 1.6 : 1), 1, esc * (dormindo ? 1.6 : 1)));
+      this.loc.compose(this.v.set(x, y, z), this.q.identity(), this.s.set(vis * (dormindo ? 1.6 : 1), 1, vis * (dormindo ? 1.6 : 1)));
       P.sombra.mesh.setMatrixAt(i, this.loc);
-      if (p.sexo === 'F' && idade > 4) { P.cabeloLongo.mesh.setMatrixAt(iLongo, this.tmp.multiplyMatrices(this.base, P.cabeloLongo.local)); P.cabeloLongo.mesh.setColorAt(iLongo++, this.corCabelo(p, idade)); }
+      if (!p.emCasa) {
+        let maior: Material | null = null, q = 0.5;
+        for (const k of MATERIAIS) if (p.carga[k] > q) { q = p.carga[k]; maior = k; }
+        if (maior) {
+          P.carga.mesh.setMatrixAt(iCarga, this.tmp.multiplyMatrices(this.base, P.carga.local));
+          P.carga.mesh.setColorAt(iCarga++, this.c2.set(COR_MATERIAL[maior]));
+        }
+      }
+      if (p.sexo === 'F' && idade > 4 && !p.emCasa) { P.cabeloLongo.mesh.setMatrixAt(iLongo, this.tmp.multiplyMatrices(this.base, P.cabeloLongo.local)); P.cabeloLongo.mesh.setColorAt(iLongo++, this.corCabelo(p, idade)); }
 
       // ---- cores ----
       const pele = paleta(PELE, p.pele, this.c1);
@@ -185,7 +206,7 @@ export class Personagens {
     }
     for (const nome in P) {
       const mesh = P[nome].mesh;
-      mesh.count = nome === 'cabeloLongo' ? iLongo : n;
+      mesh.count = nome === 'cabeloLongo' ? iLongo : nome === 'carga' ? iCarga : n;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }

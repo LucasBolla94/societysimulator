@@ -238,7 +238,7 @@ export function tentarDomesticar(m: Mundo, p: Pessoa, a: Animal): void {
     const primeiro = !m.marcos.has('primeira-domesticacao');
     m.registrar('descoberta', `${p.nome} descobriu como domesticar animais: conseguiu amansar ${nome}!`, [p.id], primeiro ? 3 : 2,
       textoMotivo(p, ['curiosidade', 'abertura']));
-    m.marco('primeira-domesticacao', `🐄 ${p.nome} domesticou ${nome} pela primeira vez na história!`);
+    m.marco('primeira-domesticacao', `🐄 ${p.nome} domesticou ${nome} pela primeira vez na história!`, [p.id]);
   } else {
     m.registrar('rebanho', `${p.nome} domesticou mais ${nome}. Agora tem ${m.rebanhoDe.get(p.id)} animal(is).`, [p.id], 1);
   }
@@ -255,6 +255,7 @@ export function abaterAnimalProprio(m: Mundo, p: Pessoa): boolean {
   m.rebanhoDe.set(p.id, (m.rebanhoDe.get(p.id) ?? 1) - 1);
   p.fome = Math.max(0, p.fome - m.cfg.saciedadeCarne);
   p.comida += a.especie === 'vaca' ? 5 : 2;
+  p.carga.couro = Math.min(12, p.carga.couro + (a.especie === 'vaca' ? 3 : 1.5));
   m.registrar('abate', `${p.nome} abateu ${a.especie === 'vaca' ? 'uma vaca' : 'uma ovelha'} do rebanho para comer.`, [p.id], 1);
   return true;
 }

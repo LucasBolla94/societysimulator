@@ -138,7 +138,7 @@ const FRASES: Record<Assunto, { conceitos: string[]; traducao: string }[]> = {
   consolar: [{ conceitos: ['triste', 'nao', 'amigo'], traducao: 'Não fique triste, amigo.' }, { conceitos: ['eu', 'ajuda', 'voce'], traducao: 'Eu te ajudo.' }],
   desabafar: [{ conceitos: ['eu', 'triste'], traducao: 'Estou triste…' }],
   namorar: [{ conceitos: ['eu', 'amor', 'voce'], traducao: 'Eu gosto de você.' }, { conceitos: ['voce', 'bom'], traducao: 'Você é especial.' }],
-  ensinar: [{ conceitos: ['olha', 'criar', 'vaca'], traducao: 'Olha: dá para criar vacas!' }, { conceitos: ['vaca', 'leite', 'bom'], traducao: 'A vaca dá leite!' }],
+  ensinar: [{ conceitos: ['olha', 'novo'], traducao: 'Olha, vou te ensinar!' }, { conceitos: ['eu', 'ajuda', 'voce', 'criar'], traducao: 'Eu te mostro como se faz.' }],
   curiosidade: [{ conceitos: ['olha', 'novo'], traducao: 'Olha isso! O que é?' }],
   medo: [{ conceitos: ['perigo', 'ir'], traducao: 'Perigo! Vamos embora!' }, { conceitos: ['medo', 'eu'], traducao: 'Estou com medo.' }],
   briga: [{ conceitos: ['voce', 'ruim'], traducao: 'Você é ruim!' }, { conceitos: ['ir', 'nao', 'vem'], traducao: 'Some daqui!' }],

@@ -2,6 +2,8 @@
 
 import { EMOCOES, EMOJI, COR_EMOCAO, NOME_EMOCAO } from '../simulacao/emocoes';
 import { Mundo, type Evento, type RegistroDia } from '../simulacao/mundo';
+import { TIPOS } from '../simulacao/construcoes';
+import type { TipoConstrucao } from '../simulacao/entidades';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const fmt = (n: number) => Math.round(n).toLocaleString('pt-BR');
@@ -35,12 +37,37 @@ export function atualizarNumeros(m: Mundo): void {
   $('numeros').innerHTML =
     itens.map(([k, v, extra]) => `<div><div class="r">${k}</div><div class="n">${v}</div>${extra ? `<div class="r">${extra}</div>` : ''}</div>`).join('') +
     `<div style="grid-column: 1 / -1"><div class="r">Emoções (média)</div><div class="n pequeno">${emo}</div></div>`;
+
+  // construções: quantas de cada tipo, quantas obras e quem sabe as técnicas
+  const prontas: Partial<Record<TipoConstrucao, number>> = {};
+  let vazias = 0;
+  for (const o of m.construcoes.values()) {
+    if (!o.pronta) continue;
+    prontas[o.tipo] = (prontas[o.tipo] ?? 0) + 1;
+    if (o.abandonada) vazias++;
+  }
+  const tipos = (Object.keys(TIPOS) as TipoConstrucao[]).filter((t) => prontas[t]);
+  const n = Math.max(1, m.pessoas.length);
+  $('numerosConstrucoes').innerHTML =
+    `<div class="tipos">${tipos.length ? tipos.map((t) => `<span class="chip" title="${TIPOS[t].nome}">${TIPOS[t].emoji} ${fmt(prontas[t]!)}</span>`).join('') : '<span class="dica">Nada construído ainda.</span>'}</div>` +
+    `<div class="grade2">
+      <div><div class="r">🏗️ Obras em andamento</div><div class="n">${fmt(r.obras)}</div></div>
+      <div><div class="r">🏚️ Adultos sem casa</div><div class="n">${fmt(r.semTeto)}</div></div>
+      <div><div class="r">🟤 Sabem usar barro</div><div class="n pequeno">${fmt(r.sabemAdobe)} <span class="r">(${Math.round((r.sabemAdobe / n) * 100)}%)</span></div></div>
+      <div><div class="r">🪨 Sabem usar pedra</div><div class="n pequeno">${fmt(r.sabemAlvenaria)} <span class="r">(${Math.round((r.sabemAlvenaria / n) * 100)}%)</span></div></div>
+      ${vazias ? `<div style="grid-column:1/-1" class="r">${fmt(vazias)} casa(s) vazia(s) — se ninguém voltar, viram ruína em 2 anos</div>` : ''}
+    </div>`;
 }
 
 // ---------------- gráfico ----------------
 type Serie = { nome: string; cor: string; valor: (r: RegistroDia) => number };
 const SERIES: Record<string, Serie[]> = {
   populacao: [{ nome: 'Pessoas', cor: '#ffb347', valor: (r) => r.populacao }],
+  construcoes: [
+    { nome: 'Casas', cor: '#c08a4a', valor: (r) => r.casas ?? 0 },
+    { nome: 'Obras', cor: '#ffd54a', valor: (r) => r.obras ?? 0 },
+    { nome: 'Sem casa', cor: '#ef6b6b', valor: (r) => r.semTeto ?? 0 },
+  ],
   emocoes: EMOCOES.map((k) => ({ nome: EMOJI[k], cor: COR_EMOCAO[k], valor: (r: RegistroDia) => r.emocoes[k] })),
   animais: [
     { nome: 'Vacas', cor: '#c8a27a', valor: (r) => r.vacas },
@@ -132,9 +159,18 @@ function abreviar(v: number): string {
 }
 
 let ultimoEventos = -1;
+let ultimoTopo: Evento | undefined;
+let aoClicarEvento: ((e: Evento) => void) | null = null;
+export function aoClicarNaHistoria(f: (e: Evento) => void): void { aoClicarEvento = f; }
+
 export function atualizarHistoria(m: Mundo, forcar = false): void {
-  if (!forcar && m.eventos.length === ultimoEventos) return;
+  const topo = m.eventos[m.eventos.length - 1];
+  if (!forcar && m.eventos.length === ultimoEventos && topo === ultimoTopo) return;
   ultimoEventos = m.eventos.length;
-  $('historia').innerHTML = m.eventos.slice(-80).reverse()
-    .map((e: Evento) => `<li class="${e.tipo}"><span class="quando">${m.textoData(e.minuto)}</span>${e.texto}</li>`).join('');
+  ultimoTopo = topo;
+  const lista = m.eventos.slice(-80).reverse();
+  const el = $('historia');
+  el.innerHTML = lista
+    .map((e: Evento, i) => `<li class="${e.tipo}${e.ids?.length || e.x !== undefined ? ' clicavel' : ''}" data-i="${i}"><span class="quando">${m.textoData(e.minuto)}</span>${e.texto}</li>`).join('');
+  el.querySelectorAll<HTMLElement>('li.clicavel').forEach((li) => li.addEventListener('click', () => aoClicarEvento?.(lista[Number(li.dataset.i)])));
 }

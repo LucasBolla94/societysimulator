@@ -1,58 +1,83 @@
-// Tela inicial: o jogador ajusta os botões antes de dar play.
-// Os campos simples e o editor avançado (JSON) ficam sempre sincronizados.
+// Tela inicial em abas: o jogador ajusta os botões antes de dar play.
+// Cada campo tem data-cfg="chave da Config". Assim o mesmo código serve para
+// qualquer campo novo: é só colocar no HTML. O editor avançado (JSON) fica sempre igual aos campos.
 
 import { Config, criarConfig, PRESETS } from '../simulacao/config';
-import { NOME_TRACO, TRACOS } from '../simulacao/entidades';
+import { EMOJI_MATERIAL, MATERIAIS, NOME_TRACO, TRACOS } from '../simulacao/entidades';
+import { CONHECIMENTOS, TIPOS } from '../simulacao/construcoes';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-
-type Chave = keyof Config;
+const fmt = (n: number) => Math.round(n).toLocaleString('pt-BR');
 
 export function iniciarTelaConfig(aoComecar: (cfg: Config) => void, aoCarregar: (texto: string) => void): { mostrar: () => void } {
+  const tela = $('telaInicial');
   const preset = $<HTMLSelectElement>('cfgPreset');
   const json = $<HTMLTextAreaElement>('cfgJson');
   const erro = $('cfgErro');
   let cfg = criarConfig('padrao');
 
+  // ---------- abas ----------
+  tela.querySelectorAll<HTMLButtonElement>('.abas button').forEach((b) =>
+    b.addEventListener('click', () => {
+      tela.querySelectorAll('.abas button').forEach((o) => o.classList.toggle('ativo', o === b));
+      tela.querySelectorAll<HTMLElement>('.aba-conteudo').forEach((c) => c.classList.toggle('escondido', c.dataset.aba !== b.dataset.aba));
+    }),
+  );
+
+  // ---------- presets ----------
   for (const [chave, p] of Object.entries(PRESETS)) {
     const o = document.createElement('option');
     o.value = chave;
     o.textContent = p.nome;
     preset.appendChild(o);
   }
+
+  // ---------- personalidade (um controle por traço) ----------
   const caixaPers = $('cfgPersonalidade');
   for (const t of TRACOS) {
     const l = document.createElement('label');
-    l.innerHTML = `${NOME_TRACO[t]} <output id="out_${t}"></output><input id="cfg_${t}" type="range" min="0" max="100" />`;
+    l.innerHTML = `${NOME_TRACO[t]} <output id="out_${t}"></output><input id="cfg_${t}" data-traco="${t}" type="range" min="0" max="100" />`;
     caixaPers.appendChild(l);
   }
 
-  const numeros: [string, Chave][] = [
-    ['cfgSeed', 'seed'], ['cfgMapa', 'tamanhoMapa'], ['cfgPop', 'populacaoInicial'], ['cfgGrupos', 'gruposIniciais'],
-    ['cfgArbustos', 'arbustos'], ['cfgFrutos', 'frutosPorDia'], ['cfgVacas', 'vacasIniciais'], ['cfgOvelhas', 'ovelhasIniciais'],
-    ['cfgRebanhos', 'rebanhosIniciais'], ['cfgDomest', 'facilidadeDomesticacao'], ['cfgDifIdioma', 'diferencaEntreIdiomas'],
-    ['cfgSegPausa', 'segundosPausaAviso'], ['cfgVariacao', 'personalidadeVariacao'], ['cfgMutacao', 'mutacao'],
-  ];
-  const caixas: [string, Chave][] = [
-    ['cfgIdiomasGrupo', 'idiomasDiferentesPorGrupo'], ['cfgRoubos', 'permitirRoubos'], ['cfgBrigas', 'permitirBrigas'],
-    ['cfgPausar', 'pausarNosAvisos'], ['cfgCorretas', 'descobertasSempreCorretas'],
-  ];
+  // ---------- tabela do que pode ser construído ----------
+  $('tabelaConstrucoes').innerHTML = Object.values(TIPOS).map((t) => {
+    const mats = MATERIAIS.filter((k) => t.materiais[k]).map((k) => `${EMOJI_MATERIAL[k]}${t.materiais[k]}`).join(' ');
+    const extra = t.lar ? `até ${t.moradores} pessoas` : t.estoque ? `guarda ${t.estoque} de comida` : 'reúne o grupo à noite';
+    const precisa = t.conhecimento ? `<span class="tag">precisa saber ${CONHECIMENTOS[t.conhecimento]}</span>` : '';
+    return `<div class="linha-construcao"><span class="emoji">${t.emoji}</span><div><b>${t.nome}</b>${t.comunitaria ? ' <span class="tag">do grupo</span>' : ''} ${precisa}<div class="dica">${mats} · ${t.trabalho} h de trabalho · ${extra}</div></div></div>`;
+  }).join('');
 
-  function saidas(): void {
-    for (const t of TRACOS) $(`out_${t}`).textContent = String(cfg.personalidadeMedia[t]);
-    $('outVariacao').textContent = String(cfg.personalidadeVariacao);
-    $('outMutacao').textContent = cfg.mutacao + '%';
-    $('outDomest').textContent = cfg.facilidadeDomesticacao + 'x';
-    $('outDifIdioma').textContent = Math.round(cfg.diferencaEntreIdiomas * 100) + '%';
+  const campos = () => tela.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-cfg]');
+  const formatar = (v: number, f?: string) =>
+    f === 'x' ? `${v}x` : f === '%' ? `${v}%` : f === 'pct' ? `${Math.round(v * 1000) / 10}%` : f === 'seg' ? (v >= 60 ? `${Math.round((v / 60) * 10) / 10} min` : `${v} s`) : String(v);
+
+  function resumo(): void {
+    const dur = formatar(cfg.segundosPorDia, 'seg');
+    $('cfgResumo').innerHTML = `
+      <div>👥 <b>${fmt(cfg.populacaoInicial)}</b> pessoas em <b>${cfg.gruposIniciais}</b> povo(s)${cfg.idiomasDiferentesPorGrupo ? ', cada um com seu idioma' : ', todos com o mesmo idioma'}</div>
+      <div>🗺️ Ilha de ${fmt(cfg.tamanhoMapa)} m · 🌳 ${fmt(cfg.arbustos)} arbustos · 🌲 ${fmt(cfg.arvores)} árvores · 🪨 ${fmt(cfg.pedreiras)} pedreiras</div>
+      <div>🐄 ${fmt(cfg.vacasIniciais)} vacas e 🐑 ${fmt(cfg.ovelhasIniciais)} ovelhas selvagens</div>
+      <div>⏱️ Em 1x, 1 dia = <b>${dur}</b> · 1 ano ≈ ${Math.round((cfg.segundosPorDia * cfg.diasPorAno) / 3600)} h reais</div>
+      <div>${cfg.permitirRoubos ? '🦹 Podem roubar' : '🚫 Sem roubos'} · ${cfg.permitirBrigas ? '🥊 Podem brigar' : '🚫 Sem brigas'}</div>`;
   }
 
   function preencherCampos(): void {
-    for (const [id, k] of numeros) $<HTMLInputElement>(id).value = String(cfg[k]);
-    for (const [id, k] of caixas) $<HTMLInputElement>(id).checked = Boolean(cfg[k]);
-    $<HTMLSelectElement>('cfgModo').value = cfg.modo;
-    for (const t of TRACOS) $<HTMLInputElement>(`cfg_${t}`).value = String(cfg.personalidadeMedia[t]);
+    const c = cfg as unknown as Record<string, unknown>;
+    const ativo = document.activeElement;
+    for (const el of campos()) {
+      if (el === ativo) continue; // não atrapalha quem está digitando
+      const v = c[el.dataset.cfg!];
+      if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = Boolean(v);
+      else el.value = String(v);
+    }
+    tela.querySelectorAll<HTMLOutputElement>('[data-out]').forEach((o) => { o.textContent = formatar(Number(c[o.dataset.out!]), o.dataset.fmt); });
+    for (const t of TRACOS) {
+      if ($(`cfg_${t}`) !== ativo) $<HTMLInputElement>(`cfg_${t}`).value = String(cfg.personalidadeMedia[t]);
+      $(`out_${t}`).textContent = String(cfg.personalidadeMedia[t]);
+    }
     $('cfgPresetDesc').textContent = PRESETS[preset.value]?.descricao ?? '';
-    saidas();
+    resumo();
   }
 
   function preencher(): void {
@@ -61,17 +86,18 @@ export function iniciarTelaConfig(aoComecar: (cfg: Config) => void, aoCarregar: 
     erro.textContent = '';
   }
 
-  function lerCampos(): void {
+  function lerCampo(el: HTMLInputElement | HTMLSelectElement): void {
     const c = cfg as unknown as Record<string, unknown>;
-    for (const [id, k] of numeros) {
-      const v = Number($<HTMLInputElement>(id).value);
-      if (Number.isFinite(v)) c[k] = v;
-    }
-    for (const [id, k] of caixas) c[k] = $<HTMLInputElement>(id).checked;
-    cfg.modo = $<HTMLSelectElement>('cfgModo').value as Config['modo'];
-    for (const t of TRACOS) cfg.personalidadeMedia[t] = Number($<HTMLInputElement>(`cfg_${t}`).value);
+    const k = el.dataset.cfg!;
+    if (el instanceof HTMLInputElement && el.type === 'checkbox') c[k] = el.checked;
+    else if (typeof c[k] === 'number') { const v = Number(el.value); if (Number.isFinite(v)) c[k] = v; }
+    else c[k] = el.value;
     preencher();
   }
+
+  for (const el of campos()) el.addEventListener('input', () => lerCampo(el));
+  for (const t of TRACOS) $(`cfg_${t}`).addEventListener('input', (e) => { cfg.personalidadeMedia[t] = Number((e.target as HTMLInputElement).value); preencher(); });
+  $('btnSeedAleatoria').addEventListener('click', () => { cfg.seed = 1 + Math.floor(Math.random() * 999999); preencher(); });
 
   json.addEventListener('input', () => {
     try {
@@ -83,14 +109,13 @@ export function iniciarTelaConfig(aoComecar: (cfg: Config) => void, aoCarregar: 
     }
   });
   preset.addEventListener('change', () => { cfg = criarConfig(preset.value); preencher(); });
-  document.querySelectorAll('#telaInicial .grade-config input, #telaInicial .grade-config select:not(#cfgPreset)').forEach((el) => el.addEventListener('input', lerCampos));
 
   $('btnComecar').addEventListener('click', () => {
     try {
       const final = { ...criarConfig('padrao'), ...(JSON.parse(json.value) as Config) };
       if (final.populacaoInicial > final.populacaoMaxima) throw new Error('A população inicial passa do máximo permitido.');
       if (final.populacaoInicial < 2) throw new Error('Coloque pelo menos 2 pessoas.');
-      $('telaInicial').classList.add('escondido');
+      tela.classList.add('escondido');
       aoComecar(final);
     } catch (e) {
       erro.textContent = 'Configuração inválida: ' + (e as Error).message;
@@ -102,7 +127,7 @@ export function iniciarTelaConfig(aoComecar: (cfg: Config) => void, aoCarregar: 
     if (!arq) return;
     try {
       aoCarregar(await arq.text());
-      $('telaInicial').classList.add('escondido');
+      tela.classList.add('escondido');
     } catch (err) {
       erro.textContent = 'Não consegui abrir esse arquivo: ' + (err as Error).message;
     }
@@ -111,5 +136,5 @@ export function iniciarTelaConfig(aoComecar: (cfg: Config) => void, aoCarregar: 
 
   preset.value = 'padrao';
   preencher();
-  return { mostrar: () => $('telaInicial').classList.remove('escondido') };
+  return { mostrar: () => tela.classList.remove('escondido') };
 }

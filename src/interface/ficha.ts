@@ -2,7 +2,8 @@
 
 import { biografia, descreverPersonalidade, familia } from '../simulacao/cronica';
 import { EMOCOES, EMOJI, COR_EMOCAO, NOME_EMOCAO } from '../simulacao/emocoes';
-import { NOME_ESTADO, NOME_TRACO, TRACOS, type Pessoa } from '../simulacao/entidades';
+import { EMOJI_MATERIAL, MATERIAIS, NOME_ESTADO, NOME_MATERIAL, NOME_TRACO, TRACOS, type Pessoa } from '../simulacao/entidades';
+import { TIPOS, moradoresDe, progresso } from '../simulacao/construcoes';
 import { Mundo, bemEstar } from '../simulacao/mundo';
 
 function medidor(nome: string, v: number, cor: string, classe = ''): string {
@@ -42,6 +43,15 @@ export function desenharFicha(m: Mundo, p: Pessoa | null, acoes: AcoesFicha): vo
     .map(([id, v]) => `${m.idiomas.get(Number(id))?.nome ?? '?'} ${Math.round(v)}%`).join(' · ');
   const acompanhado = m.acompanhados.has(p.id);
   const grav = p.gravidaDesde >= 0 ? ` · 🤰 ${Math.floor((m.minuto - p.gravidaDesde) / 1440)} dias` : '';
+  const lar = p.larId ? m.construcoes.get(p.larId) : undefined;
+  const obra = p.obraId ? m.construcoes.get(p.obraId) : undefined;
+  const carga = MATERIAIS.filter((k) => p.carga[k] >= 1).map((k) => `${EMOJI_MATERIAL[k]} ${Math.floor(p.carga[k])} ${NOME_MATERIAL[k]}`).join(' · ');
+  const linhaLar = lar
+    ? `${TIPOS[lar.tipo].emoji} Mora numa ${TIPOS[lar.tipo].nome.toLowerCase()} com ${Math.max(0, moradoresDe(m, lar.id).length - 1)} pessoa(s)${TIPOS[lar.tipo].estoque ? ` · 🍎 ${Math.floor(lar.estoque)} guardado` : ''}`
+    : '🏚️ Ainda não tem casa';
+  const linhaObra = obra
+    ? `🔨 ${obra.comunitaria ? 'Ajudando na obra do grupo' : 'Construindo'}: ${TIPOS[obra.tipo].nome.toLowerCase()} (${Math.round(progresso(obra) * 100)}%)${p.tarefa ? ` — ${p.tarefa}` : ''}`
+    : '';
   const fala = p.fala ? `<div class="dica">💬 "${p.fala.texto}" → ${p.fala.traducao}</div>` : '';
 
   el.innerHTML = `
@@ -56,6 +66,11 @@ export function desenharFicha(m: Mundo, p: Pessoa | null, acoes: AcoesFicha): vo
       <button id="fichaSeguir">${acoes.seguindo() ? '📷 Parar de seguir' : '📷 Seguir'}</button>
       <button id="fichaAproximar">🔎 Aproximar</button>
     </div>
+
+    <h4>Casa e trabalho</h4>
+    <div class="dica">${linhaLar}</div>
+    ${linhaObra ? `<div class="dica">${linhaObra}</div>` : ''}
+    ${carga ? `<div class="dica">🎒 Carregando: ${carga}</div>` : ''}
 
     <h4>Emoções agora</h4>
     ${EMOCOES.map((k) => medidor(`${EMOJI[k]} ${NOME_EMOCAO[k]}`, p.emocoes[k], COR_EMOCAO[k], 'emo')).join('')}
@@ -82,7 +97,8 @@ export function desenharFicha(m: Mundo, p: Pessoa | null, acoes: AcoesFicha): vo
 
     <h4>Idioma e conhecimento</h4>
     <div class="dica">🗣️ ${idiomas || '—'}</div>
-    <div class="dica">🐄 ${p.conhece.has('domesticacao') ? `Sabe domesticar · ${m.rebanhoDe.get(p.id) ?? 0} animal(is)` : 'Não sabe domesticar'} · 🎒 ${Math.floor(p.comida)} de comida</div>
+    <div class="dica">🐄 ${p.conhece.has('domesticacao') ? `Sabe domesticar · ${m.rebanhoDe.get(p.id) ?? 0} animal(is)` : 'Não sabe domesticar'} · 🍖 ${Math.floor(p.comida)} de comida</div>
+    <div class="dica">🟤 ${p.conhece.has('adobe') ? 'Sabe construir com barro' : 'Não sabe usar barro'} · 🪨 ${p.conhece.has('alvenaria') ? 'Sabe construir com pedra' : 'Não sabe usar pedra'}</div>
 
     <h4>Memórias recentes</h4>
     ${p.memorias.length ? `<ul>${p.memorias.slice().reverse().slice(0, 6).map((mm) => `<li><span class="dica">${m.textoData(mm.minuto)}:</span> ${mm.texto}</li>`).join('')}</ul>` : '<span class="dica">Nada marcante ainda.</span>'}

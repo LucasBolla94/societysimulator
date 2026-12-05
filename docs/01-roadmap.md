@@ -45,7 +45,18 @@ Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
 - [ ] Medir desempenho no PC do Lucas
 - [ ] Simulação em vários núcleos (Web Worker)
 
-## Depois da 0.2: épocas e experimentos ⬜
+## Versão 0.3 ✅ (decisão 0013)
+- [x] Tempo mais lento: 1 dia = 2 min em 1x; câmera lenta 0.1x / 0.25x / 0.5x; pessoas andam mais devagar
+- [x] Recursos: árvores (crescem de novo), pedreiras, barreiros, palha do pasto, couro
+- [x] **Construções:** tenda, cabana, casa de barro, casa de pedra, fogueira, depósito, celeiro
+- [x] Canteiro de obra único com andaime que sobe → vira a construção pronta
+- [x] Famílias constroem a própria casa; o grupo constrói fogueira e celeiro; casas viram ruína quando abandonadas
+- [x] Descobertas de técnicas: adobe (barro) e alvenaria (pedra)
+- [x] Dormir em casa, estoque de comida da casa e do celeiro, reunião em volta da fogueira à noite
+- [x] Interface nova: tela inicial em abas, menu ☰, painéis recolhíveis, botões com nome + dicas, mini-mapa, linha do tempo clicável, cursores, ajuda (?)
+- [ ] Modelos do Blender para as construções
+
+## Depois da 0.3: épocas e experimentos ⬜
 - Gerador de **cidades aleatórias por época** (pré-história → moderna) ([15](15-cidades-e-epocas.md))
 - **Ferramentas de experimento**: controle × teste, repetições, medidores sociais, "injetar" pessoa ([14](14-psicologia-e-experimentos.md))
 - Cenários prontos de teorias clássicas (Caverna dos Ladrões, Tragédia dos Comuns…)

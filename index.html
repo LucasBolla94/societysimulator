@@ -9,77 +9,183 @@
   <body>
     <canvas id="tela3d"></canvas>
 
-    <!-- ============ TELA INICIAL: CONFIGURAÇÃO ============ -->
+    <!-- ============ TELA INICIAL: CONFIGURAÇÃO EM ABAS ============ -->
     <div id="telaInicial" class="sobreposicao">
       <div class="cartao-config">
         <div class="topo-config">
           <div>
-            <h1>🌍 Society Simulator <span class="versao">v0.2</span></h1>
+            <h1>🌍 Society Simulator <span class="versao">v0.3</span></h1>
             <p class="sub">Configure o mundo, aperte play e observe uma sociedade nascer.</p>
           </div>
-          <label class="botao-arquivo">📂 Carregar mundo salvo<input id="arquivoMundo" type="file" accept=".json" /></label>
+          <label class="botao-arquivo" data-dica="Abre um arquivo .json que você salvou antes">📂 Carregar mundo salvo<input id="arquivoMundo" type="file" accept=".json" /></label>
         </div>
 
-        <div class="grade-config">
-          <section>
-            <h3>Início</h3>
-            <label>Preset <select id="cfgPreset"></select></label>
-            <p id="cfgPresetDesc" class="dica"></p>
-            <label>Modo
-              <select id="cfgModo">
-                <option value="genese">Gênese (do zero)</option>
-                <option value="era-moderna" disabled>Era Moderna (em breve)</option>
-              </select>
-            </label>
-            <label>Seed (número do mundo) <input id="cfgSeed" type="number" min="1" /></label>
-            <label>Tamanho do mapa <input id="cfgMapa" type="number" min="200" max="4000" step="50" /></label>
-            <h3>Pessoas e comida</h3>
-            <label>Pessoas no início <span class="dica">(padrão 2.000, máx. 100.000)</span><input id="cfgPop" type="number" min="2" max="100000" /></label>
-            <label>Povos (grupos) <input id="cfgGrupos" type="number" min="1" max="200" /></label>
-            <label>Arbustos com frutas <input id="cfgArbustos" type="number" min="0" max="200000" /></label>
-            <label>Frutos por arbusto por dia <input id="cfgFrutos" type="number" min="0" max="10" step="0.1" /></label>
-          </section>
+        <nav class="abas" id="abasConfig">
+          <button data-aba="inicio" class="ativo">🏁 Início</button>
+          <button data-aba="mundo">🗺️ Mundo</button>
+          <button data-aba="pessoas">👥 Pessoas</button>
+          <button data-aba="animais">🐄 Animais</button>
+          <button data-aba="construcoes">🏠 Construções</button>
+          <button data-aba="regras">⚖️ Regras</button>
+          <button data-aba="avancado">⚙️ Avançado</button>
+        </nav>
 
-          <section>
-            <h3>Animais (selvagens no início)</h3>
-            <label>Vacas / Ovelhas <span class="linha"><input id="cfgVacas" type="number" min="0" /><input id="cfgOvelhas" type="number" min="0" /></span></label>
-            <label>Rebanhos <input id="cfgRebanhos" type="number" min="0" max="2000" /></label>
-            <label>Facilidade de domesticar <output id="outDomest"></output><input id="cfgDomest" type="range" min="0.2" max="5" step="0.1" /></label>
-            <h3>Idiomas</h3>
-            <label class="check"><input id="cfgIdiomasGrupo" type="checkbox" /> Cada povo com seu idioma</label>
-            <label>Quanto os idiomas diferem <output id="outDifIdioma"></output><input id="cfgDifIdioma" type="range" min="0" max="1" step="0.05" /></label>
-            <h3>Conflitos</h3>
-            <label class="check"><input id="cfgRoubos" type="checkbox" /> Podem roubar</label>
-            <label class="check"><input id="cfgBrigas" type="checkbox" /> Podem brigar</label>
-            <h3>Personagens acompanhados ⭐</h3>
-            <label class="check"><input id="cfgPausar" type="checkbox" /> Pausar quando algo importante acontecer</label>
-            <label>Segundos de pausa <input id="cfgSegPausa" type="number" min="3" max="300" /></label>
-          </section>
-
-          <section>
-            <h3>Personalidade inicial (média)</h3>
-            <div id="cfgPersonalidade"></div>
-            <label>Variação entre pessoas <output id="outVariacao"></output><input id="cfgVariacao" type="range" min="0" max="40" /></label>
-            <label>Mutação dos filhos <output id="outMutacao"></output><input id="cfgMutacao" type="range" min="0" max="100" /></label>
-            <label class="check"><input id="cfgCorretas" type="checkbox" /> Descobertas sempre corretas</label>
-          </section>
+        <div class="aba-conteudo" data-aba="inicio">
+          <div class="duas-colunas">
+            <section>
+              <label>Preset (ponto de partida pronto) <select id="cfgPreset"></select></label>
+              <p id="cfgPresetDesc" class="dica"></p>
+              <label>Modo
+                <select data-cfg="modo">
+                  <option value="genese">Gênese (do zero)</option>
+                  <option value="era-moderna" disabled>Era Moderna (em breve)</option>
+                </select>
+              </label>
+              <label>Seed (número do mundo) <span class="dica">— mesmo número = mesmo mundo</span>
+                <span class="linha"><input data-cfg="seed" type="number" min="1" /><button id="btnSeedAleatoria" type="button" data-dica="Sorteia outro mundo">🎲</button></span>
+              </label>
+              <label>Pessoas no início <span class="dica">(padrão 2.000, máx. 100.000)</span><input data-cfg="populacaoInicial" type="number" min="2" max="100000" /></label>
+              <label>Duração de 1 dia em velocidade 1x <output data-out="segundosPorDia" data-fmt="seg"></output><input data-cfg="segundosPorDia" type="range" min="20" max="600" step="10" /></label>
+            </section>
+            <section class="resumo-config">
+              <h3>Resumo deste mundo</h3>
+              <div id="cfgResumo"></div>
+              <p class="dica">Dica: comece com o preset <b>Pequeno</b> para ver tudo de perto. Use as abas acima para mudar qualquer regra.</p>
+            </section>
+          </div>
         </div>
 
-        <details>
-          <summary>⚙️ Todas as configurações (avançado)</summary>
-          <p class="dica">Toda regra do jogo está aqui (inclusive a duração de cada emoção). Edite e clique em Começar.</p>
+        <div class="aba-conteudo escondido" data-aba="mundo">
+          <div class="duas-colunas">
+            <section>
+              <h3>Terreno</h3>
+              <label>Tamanho da ilha <input data-cfg="tamanhoMapa" type="number" min="200" max="4000" step="50" /></label>
+              <label>Dias por ano <input data-cfg="diasPorAno" type="number" min="30" max="365" /></label>
+              <h3>Comida</h3>
+              <label>Arbustos com frutas <input data-cfg="arbustos" type="number" min="0" max="200000" /></label>
+              <label>Frutos por arbusto por dia <output data-out="frutosPorDia"></output><input data-cfg="frutosPorDia" type="range" min="0" max="5" step="0.1" /></label>
+            </section>
+            <section>
+              <h3>Recursos para construir</h3>
+              <label>🌲 Árvores (madeira) <input data-cfg="arvores" type="number" min="0" max="200000" /></label>
+              <label>Anos para uma árvore crescer de novo <input data-cfg="anosParaArvoreCrescer" type="number" min="1" max="60" /></label>
+              <label>🪨 Pedreiras <input data-cfg="pedreiras" type="number" min="0" max="20000" /></label>
+              <label>Pedra em cada pedreira <input data-cfg="pedraPorPedreira" type="number" min="10" max="10000" /></label>
+              <label>🟤 Barreiros (barro na beira da água) <input data-cfg="barreiros" type="number" min="0" max="20000" /></label>
+            </section>
+          </div>
+        </div>
+
+        <div class="aba-conteudo escondido" data-aba="pessoas">
+          <div class="duas-colunas">
+            <section>
+              <h3>População</h3>
+              <label>Pessoas no início <input data-cfg="populacaoInicial" type="number" min="2" max="100000" /></label>
+              <label>Limite máximo de pessoas <input data-cfg="populacaoMaxima" type="number" min="10" max="100000" /></label>
+              <label>Povos (grupos) <input data-cfg="gruposIniciais" type="number" min="1" max="200" /></label>
+              <label>Expectativa de vida (anos) <input data-cfg="expectativaVida" type="number" min="20" max="120" /></label>
+              <label>Variação entre pessoas <output data-out="personalidadeVariacao"></output><input data-cfg="personalidadeVariacao" type="range" min="0" max="40" /></label>
+              <label>Mutação dos filhos <output data-out="mutacao" data-fmt="%"></output><input data-cfg="mutacao" type="range" min="0" max="100" /></label>
+            </section>
+            <section>
+              <h3>Personalidade média (Big Five)</h3>
+              <div id="cfgPersonalidade"></div>
+            </section>
+          </div>
+        </div>
+
+        <div class="aba-conteudo escondido" data-aba="animais">
+          <div class="duas-colunas">
+            <section>
+              <h3>Animais selvagens no início</h3>
+              <label>🐄 Vacas <input data-cfg="vacasIniciais" type="number" min="0" /></label>
+              <label>🐑 Ovelhas <input data-cfg="ovelhasIniciais" type="number" min="0" /></label>
+              <label>Rebanhos <input data-cfg="rebanhosIniciais" type="number" min="0" max="2000" /></label>
+              <label>Limite de animais <input data-cfg="animaisMax" type="number" min="0" max="100000" /></label>
+            </section>
+            <section>
+              <h3>Domesticação</h3>
+              <label>Facilidade de domesticar <output data-out="facilidadeDomesticacao" data-fmt="x"></output><input data-cfg="facilidadeDomesticacao" type="range" min="0.2" max="5" step="0.1" /></label>
+              <label>Crescimento do pasto por dia <output data-out="pastoCrescimentoPorDia"></output><input data-cfg="pastoCrescimentoPorDia" type="range" min="1" max="30" /></label>
+              <label>Leite por vaca por dia <output data-out="leitePorVacaPorDia"></output><input data-cfg="leitePorVacaPorDia" type="range" min="0" max="5" step="0.1" /></label>
+              <p class="dica">No começo ninguém sabe criar animais. Alguém precisa descobrir e ensinar os outros.</p>
+            </section>
+          </div>
+        </div>
+
+        <div class="aba-conteudo escondido" data-aba="construcoes">
+          <div class="duas-colunas">
+            <section>
+              <h3>Ritmo</h3>
+              <label>Velocidade das obras <output data-out="velocidadeConstrucao" data-fmt="x"></output><input data-cfg="velocidadeConstrucao" type="range" min="0.25" max="5" step="0.25" /></label>
+              <label>Facilidade de descobrir técnicas <output data-out="facilidadeDescobertas" data-fmt="x"></output><input data-cfg="facilidadeDescobertas" type="range" min="0.25" max="10" step="0.25" /></label>
+              <p class="dica">Cada família constrói a própria casa. Obras do grupo (fogueira, celeiro) são feitas por quem quiser ajudar. Todas as obras começam como um canteiro com andaime e viram a construção quando terminam.</p>
+            </section>
+            <section>
+              <h3>O que pode ser construído (Era da Pedra)</h3>
+              <div id="tabelaConstrucoes"></div>
+            </section>
+          </div>
+        </div>
+
+        <div class="aba-conteudo escondido" data-aba="regras">
+          <div class="duas-colunas">
+            <section>
+              <h3>Conflitos</h3>
+              <label class="check"><input data-cfg="permitirRoubos" type="checkbox" /> Podem roubar</label>
+              <label class="check"><input data-cfg="permitirBrigas" type="checkbox" /> Podem brigar</label>
+              <label>Tendência a roubar <output data-out="tendenciaRoubo" data-fmt="x"></output><input data-cfg="tendenciaRoubo" type="range" min="0" max="5" step="0.1" /></label>
+              <label>Contágio emocional <output data-out="contagioEmocional" data-fmt="pct"></output><input data-cfg="contagioEmocional" type="range" min="0" max="0.5" step="0.01" /></label>
+              <h3>Ciência</h3>
+              <label class="check"><input data-cfg="descobertasSempreCorretas" type="checkbox" /> Descobertas sempre corretas</label>
+            </section>
+            <section>
+              <h3>Idiomas</h3>
+              <label class="check"><input data-cfg="idiomasDiferentesPorGrupo" type="checkbox" /> Cada povo com seu idioma</label>
+              <label>Quanto os idiomas diferem <output data-out="diferencaEntreIdiomas" data-fmt="pct"></output><input data-cfg="diferencaEntreIdiomas" type="range" min="0" max="1" step="0.05" /></label>
+              <label>Mudança das palavras por ano <output data-out="mudancaIdiomaPorAno" data-fmt="pct"></output><input data-cfg="mudancaIdiomaPorAno" type="range" min="0" max="0.1" step="0.005" /></label>
+              <h3>Personagens acompanhados ⭐</h3>
+              <label class="check"><input data-cfg="pausarNosAvisos" type="checkbox" /> Pausar quando algo importante acontecer</label>
+              <label>Segundos de pausa <input data-cfg="segundosPausaAviso" type="number" min="3" max="300" /></label>
+              <label class="check"><input data-cfg="acompanharFilhos" type="checkbox" /> Filhos dos acompanhados entram na lista</label>
+            </section>
+          </div>
+        </div>
+
+        <div class="aba-conteudo escondido" data-aba="avancado">
+          <p class="dica">Toda regra do jogo está aqui (inclusive a duração de cada emoção). Edite com cuidado: as outras abas acompanham as mudanças.</p>
           <textarea id="cfgJson" spellcheck="false"></textarea>
-        </details>
+        </div>
 
-        <button id="btnComecar" class="grande">▶ Começar</button>
-        <p id="cfgErro" class="erro"></p>
+        <div class="rodape-config">
+          <p id="cfgErro" class="erro"></p>
+          <button id="btnComecar" class="grande">▶ Começar</button>
+        </div>
       </div>
     </div>
 
     <!-- ============ BARRA DE CIMA ============ -->
     <header id="barraTopo" class="escondido">
+      <div class="menu-principal">
+        <button id="btnMenu" data-dica="Menu (M)">☰ Menu</button>
+        <div id="menuPrincipal" class="menu-flutuante escondido">
+          <button data-menu="novo">🆕 Novo mundo</button>
+          <button data-menu="salvar">💾 Salvar mundo</button>
+          <label class="item-menu">📂 Carregar mundo<input id="arquivoMundo2" type="file" accept=".json" /></label>
+          <button data-menu="exportar">📤 Exportar histórias dos acompanhados</button>
+          <hr />
+          <button data-menu="limpo">🎬 Modo limpo para gravar (H)</button>
+          <button data-menu="ajuda">❓ Ajuda e atalhos (?)</button>
+        </div>
+      </div>
       <div id="relogio">Ano 1 · Dia 1 · 06:00</div>
-      <div id="velocidades"></div>
+      <div class="controle-vel">
+        <button id="btnPausa" data-dica="Pausar / continuar (Espaço)">⏸</button>
+        <button id="btnMaisDevagar" data-dica="Mais devagar (tecla −)">🐢 −</button>
+        <div class="vel-atual"><b id="velTexto">1x</b><span id="velExplica" class="dica">1 dia = 2 min</span></div>
+        <button id="btnMaisRapido" data-dica="Mais rápido (tecla +)">+ 🐇</button>
+        <div id="velocidades"></div>
+      </div>
       <div id="velReal" class="dica"></div>
     </header>
 
@@ -87,56 +193,81 @@
     <div id="indicadorGravando" class="escondido">⏺ GRAVANDO <span id="tempoGravacao">0:00</span></div>
 
     <!-- ============ PAINEL ESQUERDO ============ -->
-    <aside id="painel" class="escondido">
-      <div id="numeros"></div>
-      <div class="caixa">
-        <div class="titulo-caixa">
-          <span>📈 Gráfico</span>
-          <select id="selGrafico">
-            <option value="populacao">População</option>
-            <option value="emocoes">Emoções (média)</option>
-            <option value="animais">Vacas e ovelhas</option>
-            <option value="conflitos">Roubos e brigas</option>
-            <option value="sociedade">Idiomas, domesticação, desigualdade</option>
-            <option value="bemestar">Fome e bem-estar</option>
-            <option value="personalidade">Personalidade média</option>
-            <option value="vida">Nascimentos e mortes</option>
-          </select>
+    <aside id="painel" class="lateral esquerda escondido">
+      <button class="puxador" data-lado="painel" data-dica="Mostrar / esconder painel">◀</button>
+      <div class="rolagem">
+        <div class="caixa" data-caixa="numeros">
+          <div class="titulo-caixa"><span>📊 Números</span><span class="seta">▾</span></div>
+          <div class="corpo"><div id="numeros"></div></div>
         </div>
-        <canvas id="grafico" width="320" height="150"></canvas>
-      </div>
-      <div class="caixa">
-        <div class="titulo-caixa"><span>📜 História</span></div>
-        <ul id="historia"></ul>
+        <div class="caixa" data-caixa="construcoes">
+          <div class="titulo-caixa"><span>🏠 Construções</span><span class="seta">▾</span></div>
+          <div class="corpo"><div id="numerosConstrucoes"></div></div>
+        </div>
+        <div class="caixa" data-caixa="grafico">
+          <div class="titulo-caixa"><span>📈 Gráfico</span><span class="seta">▾</span></div>
+          <div class="corpo">
+            <select id="selGrafico">
+              <option value="populacao">População</option>
+              <option value="construcoes">Casas e obras</option>
+              <option value="emocoes">Emoções (média)</option>
+              <option value="animais">Vacas e ovelhas</option>
+              <option value="conflitos">Roubos e brigas</option>
+              <option value="sociedade">Idiomas, domesticação, desigualdade</option>
+              <option value="bemestar">Fome e bem-estar</option>
+              <option value="personalidade">Personalidade média</option>
+              <option value="vida">Nascimentos e mortes</option>
+            </select>
+            <canvas id="grafico" width="320" height="150"></canvas>
+          </div>
+        </div>
+        <div class="caixa" data-caixa="historia">
+          <div class="titulo-caixa"><span>📜 História</span><span class="seta">▾</span></div>
+          <div class="corpo"><ul id="historia"></ul></div>
+        </div>
       </div>
     </aside>
 
-    <!-- ============ LADO DIREITO: ACOMPANHADOS + FICHA ============ -->
-    <aside id="ladoDireito" class="escondido">
-      <div id="acompanhados" class="caixa"></div>
+    <!-- ============ LADO DIREITO ============ -->
+    <aside id="ladoDireito" class="lateral direita escondido">
+      <button class="puxador" data-lado="ladoDireito" data-dica="Mostrar / esconder painel">▶</button>
+      <div class="caixa" data-caixa="acompanhados">
+        <div class="titulo-caixa"><span>⭐ Acompanhados</span><span class="seta">▾</span></div>
+        <div class="corpo"><div id="acompanhados"></div></div>
+      </div>
       <div id="ficha" class="caixa escondido"></div>
+      <div class="caixa" data-caixa="minimapa">
+        <div class="titulo-caixa"><span>🗺️ Mapa</span><span class="seta">▾</span></div>
+        <div class="corpo"><canvas id="minimapa" width="280" height="200" data-dica="Clique para ir até o lugar"></canvas></div>
+      </div>
     </aside>
+
+    <!-- ============ LINHA DO TEMPO ============ -->
+    <div id="linhaTempo" class="escondido">
+      <canvas id="linhaTempoCanvas"></canvas>
+      <div id="linhaTempoDica" class="escondido"></div>
+    </div>
 
     <!-- ============ FERRAMENTAS ============ -->
     <footer id="ferramentas" class="escondido">
       <div class="grupo-ferr">
-        <button data-ferramenta="inspecionar" class="ativo" title="Clique numa pessoa para ver a ficha">🔍</button>
-        <button data-ferramenta="meteoro" title="Meteoro: clique no mapa">☄️</button>
-        <button data-ferramenta="comida" title="Chuva de comida: clique no mapa">🍎</button>
-        <button data-ferramenta="emocao" title="Onda de emoção: clique no mapa">✨</button>
-        <select id="selEmocaoPoder" title="Emoção da onda">
+        <button data-ferramenta="inspecionar" class="ativo" data-dica="Clique numa pessoa para ver a ficha (1)">🔍<span class="rotulo"> Ver</span></button>
+        <button data-ferramenta="meteoro" data-dica="Clique no mapa: um meteoro cai ali (2)">☄️<span class="rotulo"> Meteoro</span></button>
+        <button data-ferramenta="comida" data-dica="Clique no mapa: chove comida ali (3)">🍎<span class="rotulo"> Comida</span></button>
+        <button data-ferramenta="emocao" data-dica="Clique no mapa: espalha uma emoção (4)">✨<span class="rotulo"> Emoção</span></button>
+        <select id="selEmocaoPoder" data-dica="Qual emoção a onda espalha">
           <option value="felicidade">😊 felicidade</option><option value="raiva">😠 raiva</option><option value="medo">😨 medo</option>
           <option value="tristeza">😢 tristeza</option><option value="curiosidade">🤔 curiosidade</option><option value="amor">❤️ amor</option>
         </select>
       </div>
       <span class="separador"></span>
-      <label class="avancar" title="Modo laboratório: roda sem desenhar, o mais rápido possível">⏩
+      <label class="avancar" data-dica="Pula o tempo sem desenhar (rápido). Tudo continua sendo registrado.">⏩ Avançar
         <input id="avancarQtd" type="number" min="1" max="10000" value="1" />
         <select id="avancarUnidade"><option value="ano">anos</option><option value="dia">dias</option></select>
         <button id="btnAvancar">Ir</button>
       </label>
       <span class="separador"></span>
-      <label title="Cor da roupa das pessoas">🎨
+      <label data-dica="Muda a cor da roupa para mostrar alguma informação">🎨 Cores
         <select id="selCores">
           <option value="natural">Natural</option>
           <option value="emocao">Emoção do momento</option>
@@ -154,29 +285,50 @@
         </select>
       </label>
       <div class="menu-mostrar">
-        <button id="btnMostrar" title="O que mostrar na tela">👁️</button>
-        <div id="menuMostrar" class="escondido">
+        <button id="btnMostrar" data-dica="Escolha o que aparece na tela">👁️<span class="rotulo"> Mostrar</span></button>
+        <div id="menuMostrar" class="menu-flutuante para-cima escondido">
           <label><input type="checkbox" id="mostrarFalas" checked /> Balões de fala</label>
           <label><input type="checkbox" id="mostrarEmocoes" checked /> Ícones de emoção</label>
           <label><input type="checkbox" id="mostrarNomes" checked /> Nomes dos acompanhados</label>
           <label><input type="checkbox" id="mostrarLegenda" checked /> Legenda de cores</label>
+          <label><input type="checkbox" id="mostrarLinhaTempo" checked /> Linha do tempo</label>
         </div>
       </div>
       <span class="separador"></span>
-      <select id="selFormato" title="Formato do vídeo">
+      <select id="selFormato" data-dica="Formato do vídeo">
         <option value="livre">Tela cheia</option>
         <option value="16:9">16:9 YouTube</option>
         <option value="9:16">9:16 Shorts/TikTok</option>
         <option value="1:1">1:1 Quadrado</option>
       </select>
-      <button id="btnGravar" title="Gravar vídeo (só o mundo, sem os painéis)">⏺ Gravar</button>
-      <span class="separador"></span>
-      <button id="btnSalvar" title="Salvar o mundo num arquivo">💾</button>
-      <button id="btnNovo" title="Voltar à configuração">🔄</button>
+      <button id="btnGravar" data-dica="Grava só o mundo, sem os painéis">⏺ Gravar</button>
     </footer>
 
     <div id="legenda" class="escondido"></div>
-    <div id="dicaTeclas" class="escondido">H esconde tudo · Espaço pausa · F segue a pessoa selecionada</div>
+
+    <!-- ============ AJUDA ============ -->
+    <div id="telaAjuda" class="sobreposicao clara escondido">
+      <div class="cartao-config medio">
+        <button class="fechar-canto" id="btnFecharAjuda">✕</button>
+        <h2>❓ Ajuda e atalhos</h2>
+        <div class="duas-colunas">
+          <section>
+            <h3>Câmera</h3>
+            <p>🖱️ <b>Arrastar com botão esquerdo</b>: andar pelo mapa<br />🖱️ <b>Botão direito</b>: girar<br />🖱️ <b>Rodinha</b>: zoom<br />🗺️ <b>Clique no mini-mapa</b>: ir até o lugar</p>
+            <h3>Teclado</h3>
+            <p><kbd>Espaço</kbd> pausa / continua<br /><kbd>+</kbd> / <kbd>−</kbd> mais rápido / mais devagar<br /><kbd>H</kbd> esconde tudo (modo gravação)<br /><kbd>F</kbd> câmera segue a pessoa selecionada<br /><kbd>1</kbd>–<kbd>4</kbd> ferramentas<br /><kbd>M</kbd> menu · <kbd>?</kbd> esta ajuda · <kbd>Esc</kbd> fecha</p>
+          </section>
+          <section>
+            <h3>Tempo</h3>
+            <p>Em <b>1x</b>, 1 dia do jogo dura 2 minutos (dá para mudar na configuração). Use <b>0.1x–0.5x</b> para câmera lenta e até <b>500x</b> para acelerar. <b>⏩ Avançar</b> pula anos sem desenhar.</p>
+            <h3>Histórias</h3>
+            <p>Clique numa pessoa → <b>⭐ Acompanhar</b>. Quando algo importante acontece com ela, aparece um aviso e o jogo pausa por alguns segundos. Depois use <b>Menu → Exportar histórias</b> para levar tudo para uma IA criar o roteiro.</p>
+            <h3>Linha do tempo</h3>
+            <p>Os pontinhos embaixo são os grandes acontecimentos. Passe o mouse para ler; clique para ir até quem participou.</p>
+          </section>
+        </div>
+      </div>
+    </div>
 
     <!-- ============ PROGRESSO DO "AVANÇAR TEMPO" ============ -->
     <div id="telaAvancar" class="sobreposicao escondido">
@@ -188,6 +340,8 @@
         <button id="btnCancelarAvanco">Parar aqui</button>
       </div>
     </div>
+
+    <div id="dicaFlutuante" class="escondido"></div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>
