@@ -33,18 +33,17 @@ Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
 - [ ] Empacotar como programa de Windows (Electron/Tauri)
 - [ ] Simulação em vários núcleos (Web Worker)
 
-## Mudanças pedidas para a próxima versão (decisão 0009) ⬜
-- Trocar coelhos e lobos por **vacas e ovelhas selvagens**
-- **Emoções:** felicidade, raiva, curiosidade (e outras a decidir)
-- **Domesticação** como primeira grande descoberta
-- Primeira versão de **conversas** e **idiomas**
-- Primeiras ferramentas para **gravar** (modo limpo, câmeras)
-- **Cenários** salvos em arquivo
-- **Reações em cadeia** (emoção + personalidade → reação)
-- **⭐ Acompanhar personagens e famílias**: biografia, árvore genealógica, avisos
-- Gravação pelo jogo + modo limpo para o OBS, formatos 16:9 / 9:16 / 1:1, balões de fala
-- Salvar e carregar mundos (para gravar em dias diferentes)
-- Ordem aprovada (decisão 0011): 1) vacas e ovelhas + domesticação → 2) emoções + reações → 3) ⭐ personagens + biografia + árvore → 4) balões de conversa → 5) modo limpo + gravar + salvar mundo
+## Versão 0.2 ✅ (decisões 0009–0012)
+- [x] Vacas e ovelhas selvagens em rebanhos + pasto que acaba e cresce
+- [x] **Domesticação** como descoberta (cercados, leite, abate, roubo de gado)
+- [x] 6 **emoções** com base científica + **reações em cadeia**
+- [x] **Relações** entre pessoas (afeto, rancor, fofoca, perdão, traição, separação, luto)
+- [x] **Idiomas** por povo, que mudam com o tempo; conversas com balões; aprender idiomas
+- [x] **⭐ Acompanhar** personagens e famílias: avisos com pausa de 30 s, diário, biografia, árvore, exportar para IA
+- [x] Pessoas em 3D por partes com andar animado, aparência herdada
+- [x] Gravar vídeo no jogo, formatos 16:9 / 9:16 / 1:1, modo limpo (H), salvar/carregar mundos
+- [ ] Medir desempenho no PC do Lucas
+- [ ] Simulação em vários núcleos (Web Worker)
 
 ## Depois da 0.2: épocas e experimentos ⬜
 - Gerador de **cidades aleatórias por época** (pré-história → moderna) ([15](15-cidades-e-epocas.md))

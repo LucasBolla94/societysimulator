@@ -22,6 +22,7 @@ Esta pasta é a **memória do projeto**. Regra de ouro: **se decidimos algo, fic
 | 13 | [Personagens e histórias](13-personagens-e-historias.md) | Acompanhar personagens e famílias, biografias, árvore |
 | 14 | [Psicologia e experimentos](14-psicologia-e-experimentos.md) | Teorias reais que dá para simular + regra de honestidade |
 | 15 | [Cidades e épocas](15-cidades-e-epocas.md) | Cidades aleatórias por seed, da pré-história a hoje |
+| 16 | [Emoções](16-emocoes.md) | As 6 emoções, a ciência por trás e as reações em cadeia |
 
 ## Pastas
 

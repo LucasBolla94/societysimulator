@@ -6,7 +6,9 @@ import { NOME_TRACO, TRACOS } from '../simulacao/entidades';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-export function iniciarTelaConfig(aoComecar: (cfg: Config) => void): { mostrar: () => void } {
+type Chave = keyof Config;
+
+export function iniciarTelaConfig(aoComecar: (cfg: Config) => void, aoCarregar: (texto: string) => void): { mostrar: () => void } {
   const preset = $<HTMLSelectElement>('cfgPreset');
   const json = $<HTMLTextAreaElement>('cfgJson');
   const erro = $('cfgErro');
@@ -18,8 +20,6 @@ export function iniciarTelaConfig(aoComecar: (cfg: Config) => void): { mostrar: 
     o.textContent = p.nome;
     preset.appendChild(o);
   }
-
-  // sliders de personalidade
   const caixaPers = $('cfgPersonalidade');
   for (const t of TRACOS) {
     const l = document.createElement('label');
@@ -27,61 +27,67 @@ export function iniciarTelaConfig(aoComecar: (cfg: Config) => void): { mostrar: 
     caixaPers.appendChild(l);
   }
 
-  // ligação campo ⇄ config
-  const numeros: [string, keyof Config][] = [
+  const numeros: [string, Chave][] = [
     ['cfgSeed', 'seed'], ['cfgMapa', 'tamanhoMapa'], ['cfgPop', 'populacaoInicial'], ['cfgGrupos', 'gruposIniciais'],
-    ['cfgArbustos', 'arbustos'], ['cfgFrutos', 'frutosPorDia'], ['cfgCoelhos', 'coelhosIniciais'], ['cfgLobos', 'lobosIniciais'],
-    ['cfgVariacao', 'personalidadeVariacao'], ['cfgMutacao', 'mutacao'],
+    ['cfgArbustos', 'arbustos'], ['cfgFrutos', 'frutosPorDia'], ['cfgVacas', 'vacasIniciais'], ['cfgOvelhas', 'ovelhasIniciais'],
+    ['cfgRebanhos', 'rebanhosIniciais'], ['cfgDomest', 'facilidadeDomesticacao'], ['cfgDifIdioma', 'diferencaEntreIdiomas'],
+    ['cfgSegPausa', 'segundosPausaAviso'], ['cfgVariacao', 'personalidadeVariacao'], ['cfgMutacao', 'mutacao'],
+  ];
+  const caixas: [string, Chave][] = [
+    ['cfgIdiomasGrupo', 'idiomasDiferentesPorGrupo'], ['cfgRoubos', 'permitirRoubos'], ['cfgBrigas', 'permitirBrigas'],
+    ['cfgPausar', 'pausarNosAvisos'], ['cfgCorretas', 'descobertasSempreCorretas'],
   ];
 
-  function preencher(): void {
-    for (const [id, k] of numeros) $<HTMLInputElement>(id).value = String(cfg[k]);
-    $<HTMLSelectElement>('cfgModo').value = cfg.modo;
-    $<HTMLInputElement>('cfgLobosAtacam').checked = cfg.lobosAtacamPessoas;
-    $<HTMLInputElement>('cfgCorretas').checked = cfg.descobertasSempreCorretas;
-    for (const t of TRACOS) {
-      $<HTMLInputElement>(`cfg_${t}`).value = String(cfg.personalidadeMedia[t]);
-      $(`out_${t}`).textContent = String(cfg.personalidadeMedia[t]);
-    }
+  function saidas(): void {
+    for (const t of TRACOS) $(`out_${t}`).textContent = String(cfg.personalidadeMedia[t]);
     $('outVariacao').textContent = String(cfg.personalidadeVariacao);
     $('outMutacao').textContent = cfg.mutacao + '%';
+    $('outDomest').textContent = cfg.facilidadeDomesticacao + 'x';
+    $('outDifIdioma').textContent = Math.round(cfg.diferencaEntreIdiomas * 100) + '%';
+  }
+
+  function preencherCampos(): void {
+    for (const [id, k] of numeros) $<HTMLInputElement>(id).value = String(cfg[k]);
+    for (const [id, k] of caixas) $<HTMLInputElement>(id).checked = Boolean(cfg[k]);
+    $<HTMLSelectElement>('cfgModo').value = cfg.modo;
+    for (const t of TRACOS) $<HTMLInputElement>(`cfg_${t}`).value = String(cfg.personalidadeMedia[t]);
     $('cfgPresetDesc').textContent = PRESETS[preset.value]?.descricao ?? '';
+    saidas();
+  }
+
+  function preencher(): void {
+    preencherCampos();
     json.value = JSON.stringify(cfg, null, 2);
     erro.textContent = '';
   }
 
   function lerCampos(): void {
+    const c = cfg as unknown as Record<string, unknown>;
     for (const [id, k] of numeros) {
       const v = Number($<HTMLInputElement>(id).value);
-      if (Number.isFinite(v)) (cfg as unknown as Record<string, number>)[k] = v;
+      if (Number.isFinite(v)) c[k] = v;
     }
+    for (const [id, k] of caixas) c[k] = $<HTMLInputElement>(id).checked;
     cfg.modo = $<HTMLSelectElement>('cfgModo').value as Config['modo'];
-    cfg.lobosAtacamPessoas = $<HTMLInputElement>('cfgLobosAtacam').checked;
-    cfg.descobertasSempreCorretas = $<HTMLInputElement>('cfgCorretas').checked;
     for (const t of TRACOS) cfg.personalidadeMedia[t] = Number($<HTMLInputElement>(`cfg_${t}`).value);
     preencher();
   }
 
-  // editar o texto avançado também atualiza os campos simples (antes, mexer num campo apagava a edição)
   json.addEventListener('input', () => {
     try {
       cfg = { ...criarConfig('padrao'), ...(JSON.parse(json.value) as Config) };
-      for (const [id, k] of numeros) $<HTMLInputElement>(id).value = String(cfg[k]);
+      preencherCampos();
       erro.textContent = '';
     } catch {
       erro.textContent = 'O texto avançado tem um erro de digitação (JSON inválido).';
     }
   });
-
   preset.addEventListener('change', () => { cfg = criarConfig(preset.value); preencher(); });
-  document.querySelectorAll('#telaInicial .grade-config input, #telaInicial .grade-config select:not(#cfgPreset)').forEach((el) =>
-    el.addEventListener('input', lerCampos),
-  );
+  document.querySelectorAll('#telaInicial .grade-config input, #telaInicial .grade-config select:not(#cfgPreset)').forEach((el) => el.addEventListener('input', lerCampos));
 
   $('btnComecar').addEventListener('click', () => {
     try {
-      const lido = JSON.parse(json.value) as Config;
-      const final = { ...criarConfig('padrao'), ...lido };
+      const final = { ...criarConfig('padrao'), ...(JSON.parse(json.value) as Config) };
       if (final.populacaoInicial > final.populacaoMaxima) throw new Error('A população inicial passa do máximo permitido.');
       if (final.populacaoInicial < 2) throw new Error('Coloque pelo menos 2 pessoas.');
       $('telaInicial').classList.add('escondido');
@@ -89,6 +95,18 @@ export function iniciarTelaConfig(aoComecar: (cfg: Config) => void): { mostrar: 
     } catch (e) {
       erro.textContent = 'Configuração inválida: ' + (e as Error).message;
     }
+  });
+
+  $<HTMLInputElement>('arquivoMundo').addEventListener('change', async (e) => {
+    const arq = (e.target as HTMLInputElement).files?.[0];
+    if (!arq) return;
+    try {
+      aoCarregar(await arq.text());
+      $('telaInicial').classList.add('escondido');
+    } catch (err) {
+      erro.textContent = 'Não consegui abrir esse arquivo: ' + (err as Error).message;
+    }
+    (e.target as HTMLInputElement).value = '';
   });
 
   preset.value = 'padrao';

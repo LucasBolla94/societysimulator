@@ -35,6 +35,14 @@ Decidido em 2026-12-05 ([decisão 0009](decisoes/0009-animais-emocoes-idiomas-vi
 - Ficha de cada idioma: nome, de qual veio, palavras, quantos falantes.
 - **Árvore genealógica dos idiomas** ao longo da história.
 
+## O que já existe (versão 0.2)
+- Cada povo começa com um idioma derivado de um "idioma-mãe" (configurável: quanto diferem, ou um só idioma para todos).
+- Todo ano cada idioma muda um pouco de som (`mudancaIdiomaPorAno`).
+- Conversas escolhem o idioma que os dois mais entendem; abaixo de 35% de fluência, **não se entendem** (balão "???").
+- Aprender: cada conversa aumenta a fluência (mais rápido em crianças, pessoas com Abertura e Curiosidade altas). Filhos de casais mistos aprendem os dois idiomas.
+- Assuntos: cumprimento, comida, pedir, agradecer, reclamar de alguém (fofoca), consolar, desabafar, namorar, ensinar a domesticar, medo, briga, alegria, filho, leite.
+- Balões aparecem na cena 3D (e nas gravações) com a frase inventada e a tradução.
+
 ## Perguntas em aberto
 - Na **Era Moderna**, os idiomas são reais (português, inglês…) ou inventados?
 - ~~Como mostrar as conversas?~~ **Balões**, por enquanto (decisão 0010). Traduções em português.

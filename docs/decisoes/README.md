@@ -15,6 +15,7 @@ Cada decisão importante do projeto, numerada. **Nunca apague uma decisão**: se
 | 0009 | [Vacas e ovelhas, emoções, idiomas, Era Moderna e foco em vídeos](0009-animais-emocoes-idiomas-videos.md) | ✅ |
 | 0010 | [Gravação, reações emocionais, personagens acompanhados, idioma do jogo](0010-gravacao-reacoes-personagens.md) | ✅ |
 | 0011 | [Experimentos de psicologia, cidades aleatórias por época, narração do Lucas](0011-psicologia-cidades-epocas.md) | ✅ |
+| 0012 | [Versão 0.2: foco no simulador](0012-versao-0-2.md) | ✅ |
 
 ## Modelo para uma nova decisão
 

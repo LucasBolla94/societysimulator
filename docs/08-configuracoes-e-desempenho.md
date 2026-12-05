@@ -54,4 +54,13 @@ Decidido: os anos têm **365 dias**. Para ver séculos, usamos o **Modo Laborat�
 
 O PC do Lucas deve ser mais rápido que o servidor de testes. Se a velocidade escolhida passar do limite, o jogo mostra **⚠️ real: Nx**. Próximo passo de desempenho: simulação em vários núcleos (Web Worker).
 
+### Versão 0.2 (mais coisas por pessoa: emoções, relações, idiomas, conversas)
+
+| Situação (sem gráfico, servidor de testes) | Resultado |
+|---|---|
+| 2.000 pessoas + ~1.000 animais | ~3,8 dias de jogo por segundo ≈ **115x** |
+| 300 pessoas (Vila pequena) | ~20 dias por segundo ≈ **600x** |
+
+Com o gráfico ligado, a velocidade real depende também da placa de vídeo. Se passar do limite, o jogo mostra **⚠️ real: Nx**.
+
 > Medir no PC do Lucas e atualizar esta tabela.

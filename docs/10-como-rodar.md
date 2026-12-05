@@ -36,4 +36,12 @@ npm run lab -- --anos 50
 | Meteoro / chuva de comida | escolher a ferramenta e clicar no mapa |
 | Pular tempo | ⏩ Avançar N anos/dias → Ir |
 | Esconder a interface (modo limpo para gravar no OBS) | tecla **H** |
+| Seguir a pessoa selecionada com a câmera | tecla **F** |
+| Acompanhar personagem / família | ficha → **⭐ Acompanhar** / **⭐ + família** |
+| Exportar histórias para IA | lista ⭐ → **📤 Exportar histórias** |
+| Formato do vídeo | seletor **Tela cheia / 16:9 / 9:16 / 1:1** |
+| Gravar vídeo | **⏺ Gravar** (de novo para parar; o arquivo é baixado) |
+| Onda de emoção (experimentos) | ferramenta **✨** + escolher a emoção + clicar no mapa |
+| O que aparece na tela | **👁️** (balões, emoções, nomes, legenda) |
+| Salvar mundo / carregar | **💾** na barra · **📂 Carregar mundo salvo** na tela inicial |
 | Mudar as cores | 🎨 Cores (sexo, idade, fome, o que está fazendo, cada traço de personalidade) |

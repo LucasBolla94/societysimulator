@@ -35,3 +35,13 @@ Todos os eventos da família em ordem, para virar **roteiro de vídeo**: "a saga
 
 ## Exportar
 - Biografia e linha do tempo podem ser **exportadas em texto** (para roteiro e narração).
+
+## O que já existe (versão 0.2)
+- Ficha → **⭐ Acompanhar** ou **⭐ + família** (pais, parceiro(a), filhos). Filhos que nascerem entram sozinhos (`acompanharFilhos`).
+- Lista **⭐ Acompanhados** no lado direito (clicar leva a câmera até a pessoa).
+- **Aviso + pausa** de 30 s (configurável) quando algo importante acontece; botão "▶ Continuar agora" ou barra de espaço.
+- Tudo vai para o **diário** (mesmo durante o "Avançar"), com o **motivo** (emoção e traço que levaram à ação).
+- **📤 Exportar histórias** baixa dois arquivos:
+  - `.md`: texto em português com fichas, linha do tempo e uma instrução pronta para colar numa IA e pedir o roteiro;
+  - `.json`: os mesmos dados estruturados.
+- **Biografia** e **árvore** (avós, pais, irmãos, filhos, netos) na ficha.

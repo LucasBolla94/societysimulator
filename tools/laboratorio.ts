@@ -12,6 +12,7 @@
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { criarConfig, PRESETS, TICKS_POR_DIA } from '../src/simulacao/config';
+import { EMOCOES } from '../src/simulacao/emocoes';
 import { Mundo } from '../src/simulacao/mundo';
 
 function arg(nome: string, padrao: string): string {
@@ -20,17 +21,19 @@ function arg(nome: string, padrao: string): string {
 }
 
 const anos = Number(arg('anos', '20'));
+const dias = Number(arg('dias', '0'));
 const seed = Number(arg('seed', '42'));
 const populacao = arg('populacao', '');
 const comparar = arg('comparar', '');
 const repeticoes = Number(arg('repeticoes', '1'));
 const silencioso = process.argv.includes('--silencioso');
 
-interface Resultado {
-  preset: string;
-  seed: number;
-  mundo: Mundo;
-  segundos: number;
+interface Resultado { preset: string; seed: number; mundo: Mundo; segundos: number; dias: number }
+
+function linha(m: Mundo): string {
+  const r = m.historico[m.historico.length - 1];
+  const e = r.emocoes;
+  return `${m.textoData().padEnd(16)} | pop ${String(r.populacao).padStart(5)} | vacas ${String(r.vacas).padStart(4)} ovelhas ${String(r.ovelhas).padStart(4)} dom ${String(r.domesticados).padStart(4)} | fome ${r.fomeMedia.toFixed(0).padStart(2)} | 😊${e.felicidade.toFixed(0)} 😠${e.raiva.toFixed(0)} 🤔${e.curiosidade.toFixed(0)} 😨${e.medo.toFixed(0)} 😢${e.tristeza.toFixed(0)} ❤️${e.amor.toFixed(0)} | roubos ${m.totalRoubos} brigas ${m.totalBrigas} | idiomas ${r.idiomasVivos} | sabem domesticar ${r.sabemDomesticar}`;
 }
 
 function rodar(preset: string, seedUsada: number): Resultado {
@@ -38,28 +41,29 @@ function rodar(preset: string, seedUsada: number): Resultado {
   const cfg = criarConfig(preset, { ...extras, seed: seedUsada });
   const m = new Mundo(cfg);
   const inicio = performance.now();
-  const totalDias = anos * cfg.diasPorAno;
-  if (!silencioso) console.log(`\n▶ ${PRESETS[preset]?.nome ?? preset} | seed ${seedUsada} | ${cfg.populacaoInicial} pessoas | ${anos} anos`);
+  const totalDias = dias || anos * cfg.diasPorAno;
+  const passoRelatorio = dias ? Math.max(1, Math.round(dias / 10)) : cfg.diasPorAno;
+  if (!silencioso) console.log(`\n▶ ${PRESETS[preset]?.nome ?? preset} | seed ${seedUsada} | ${cfg.populacaoInicial} pessoas | ${dias ? dias + ' dias' : anos + ' anos'}`);
   for (let d = 0; d < totalDias; d++) {
     for (let t = 0; t < TICKS_POR_DIA; t++) m.passo();
-    if (!silencioso && (d + 1) % cfg.diasPorAno === 0) {
-      const r = m.historico[m.historico.length - 1];
-      console.log(
-        `  Ano ${String(m.ano - 1).padStart(3)} | pop ${String(r.populacao).padStart(6)} | coelhos ${String(r.coelhos).padStart(5)} | lobos ${String(r.lobos).padStart(4)} | fome ${r.fomeMedia.toFixed(0).padStart(3)} | feliz ${r.felicidadeMedia.toFixed(0)} | amab ${r.personalidade.amabilidade.toFixed(1)} | geração ${m.maiorGeracao}`,
-      );
-    }
+    if (!silencioso && (d + 1) % passoRelatorio === 0) console.log('  ' + linha(m));
     if (m.pessoas.length === 0) break;
   }
-  return { preset, seed: seedUsada, mundo: m, segundos: (performance.now() - inicio) / 1000 };
+  return { preset, seed: seedUsada, mundo: m, segundos: (performance.now() - inicio) / 1000, dias: totalDias };
 }
 
 function salvarCSV(r: Resultado): string {
   mkdirSync('resultados', { recursive: true });
-  const nome = `resultados/${r.preset}-seed${r.seed}-${anos}anos.csv`;
-  const linhas = ['dia,ano,populacao,coelhos,lobos,nascimentos,mortes,fome_media,felicidade_media,idade_media,casais,frutos,abertura,responsabilidade,extroversao,amabilidade,instabilidade'];
+  const nome = `resultados/${r.preset}-seed${r.seed}-${dias ? dias + 'dias' : anos + 'anos'}.csv`;
+  const cab = ['dia', 'ano', 'populacao', 'vacas', 'ovelhas', 'domesticados', 'donos', 'nascimentos', 'mortes', 'roubos', 'brigas', 'fome_media', 'bem_estar',
+    ...EMOCOES.map((k) => 'emocao_' + k), 'idade_media', 'casais', 'idiomas_vivos', 'sabem_domesticar', 'desigualdade',
+    'abertura', 'responsabilidade', 'extroversao', 'amabilidade', 'instabilidade'];
+  const linhas = [cab.join(',')];
   for (const h of r.mundo.historico) {
     const p = h.personalidade;
-    linhas.push([h.dia, Math.floor(h.dia / r.mundo.cfg.diasPorAno) + 1, h.populacao, h.coelhos, h.lobos, h.nascimentos, h.mortes, h.fomeMedia, h.felicidadeMedia, h.idadeMedia, h.casais, h.frutos, p.abertura, p.responsabilidade, p.extroversao, p.amabilidade, p.instabilidade].join(','));
+    linhas.push([h.dia, Math.floor(h.dia / r.mundo.cfg.diasPorAno) + 1, h.populacao, h.vacas, h.ovelhas, h.domesticados, h.donos, h.nascimentos, h.mortes, h.roubos, h.brigas,
+      h.fomeMedia, h.bemEstar, ...EMOCOES.map((k) => h.emocoes[k]), h.idadeMedia, h.casais, h.idiomasVivos, h.sabemDomesticar, h.desigualdade,
+      p.abertura, p.responsabilidade, p.extroversao, p.amabilidade, p.instabilidade].join(','));
   }
   writeFileSync(nome, linhas.join('\n'));
   return nome;
@@ -67,30 +71,26 @@ function salvarCSV(r: Resultado): string {
 
 function resumo(r: Resultado): void {
   const m = r.mundo;
-  const h = m.historico[m.historico.length - 1];
   console.log(`\n■ Resumo: ${PRESETS[r.preset]?.nome ?? r.preset} (seed ${r.seed})`);
-  console.log(`  População final: ${h.populacao} | nascimentos ${m.totalNascimentos} | mortes ${m.totalMortes}`);
-  console.log(`  Mortes por causa: ${Object.entries(m.mortesPorCausa).map(([k, v]) => `${k} ${v}`).join(', ')}`);
-  console.log(`  Maior geração: ${m.maiorGeracao} | felicidade média ${h.felicidadeMedia}`);
-  console.log(`  Personalidade média: ${Object.entries(h.personalidade).map(([k, v]) => `${k} ${v}`).join(', ')}`);
-  console.log(`  Tempo real: ${r.segundos.toFixed(1)} s (${((anos * r.mundo.cfg.diasPorAno) / r.segundos).toFixed(1)} dias por segundo ≈ ${(((anos * r.mundo.cfg.diasPorAno) / r.segundos) * r.mundo.cfg.segundosPorDia).toFixed(0)}x)`);
+  console.log(`  ${linha(m)}`);
+  console.log(`  Nascimentos ${m.totalNascimentos} | mortes ${m.totalMortes}: ${Object.entries(m.mortesPorCausa).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', ')}`);
+  console.log(`  Maior geração: ${m.maiorGeracao} | desigualdade ${m.historico.at(-1)!.desigualdade}`);
+  const dps = r.dias / r.segundos;
+  console.log(`  Tempo real: ${r.segundos.toFixed(1)} s (${dps.toFixed(1)} dias por segundo ≈ ${(dps * m.cfg.segundosPorDia).toFixed(0)}x)`);
   console.log('  Marcos:');
-  for (const e of m.eventos.filter((e) => e.tipo === 'marco').slice(0, 12)) {
-    const dia = Math.floor(e.minuto / 1440);
-    console.log(`   - Ano ${Math.floor(dia / m.cfg.diasPorAno) + 1}, dia ${(dia % m.cfg.diasPorAno) + 1}: ${e.texto}`);
-  }
+  for (const e of m.eventos.filter((e) => e.tipo !== 'poder').slice(0, 25)) console.log(`   - ${m.textoData(e.minuto)}: ${e.texto}`);
   console.log(`  CSV: ${salvarCSV(r)}`);
 }
 
 if (comparar) {
   const presets = comparar.split(',');
-  const tabela: string[] = ['preset,seed,populacao_final,nascimentos,mortes,felicidade,amabilidade_final'];
+  const tabela: string[] = ['preset,seed,populacao_final,nascimentos,mortes,roubos,brigas,bem_estar,raiva,felicidade'];
   for (const p of presets) {
     for (let i = 0; i < repeticoes; i++) {
       const r = rodar(p, seed + i);
       resumo(r);
-      const h = r.mundo.historico[r.mundo.historico.length - 1];
-      tabela.push([p, r.seed, h.populacao, r.mundo.totalNascimentos, r.mundo.totalMortes, h.felicidadeMedia, h.personalidade.amabilidade].join(','));
+      const h = r.mundo.historico.at(-1)!;
+      tabela.push([p, r.seed, h.populacao, r.mundo.totalNascimentos, r.mundo.totalMortes, r.mundo.totalRoubos, r.mundo.totalBrigas, h.bemEstar, h.emocoes.raiva, h.emocoes.felicidade].join(','));
     }
   }
   mkdirSync('resultados', { recursive: true });

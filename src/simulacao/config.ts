@@ -3,6 +3,8 @@
 // Nenhum número de regra deve ficar escondido em outro arquivo.
 // ============================================================
 
+import { MEIA_VIDA_PADRAO, type NomeEmocao } from './emocoes';
+
 /** Traços de personalidade (modelo Big Five), de 0 a 100. */
 export interface Personalidade {
   abertura: number;
@@ -35,7 +37,7 @@ export interface Config {
   frutosPorDia: number; // quanto cada arbusto regenera por dia
   frutosMaxPorArbusto: number;
   saciedadeFruta: number; // quanto 1 fruta reduz a fome
-  saciedadeCarne: number; // quanto caçar 1 coelho reduz a fome
+  saciedadeCarne: number; // quanto 1 refeição de carne reduz a fome
 
   // ---------- Corpo ----------
   fomePorDia: number; // quanto a fome sobe por dia
@@ -48,12 +50,34 @@ export interface Config {
   chanceFilhoPorDia: number; // chance de gravidez por dia para um casal bem alimentado
   expectativaVida: number; // anos (a partir daí a chance de morrer sobe rápido)
 
-  // ---------- Animais ----------
-  coelhosIniciais: number;
-  coelhosMax: number;
-  lobosIniciais: number;
-  lobosMax: number;
-  lobosAtacamPessoas: boolean;
+  // ---------- Animais (só vacas e ovelhas, começam selvagens) ----------
+  vacasIniciais: number;
+  ovelhasIniciais: number;
+  rebanhosIniciais: number;
+  animaisMax: number;
+  pastoCrescimentoPorDia: number; // quanto o capim de cada pedaço do mapa cresce por dia (0–100)
+  facilidadeDomesticacao: number; // 1 = realista; 3 = bem mais fácil
+  leitePorVacaPorDia: number; // comida que cada vaca adulta dá ao dono por dia
+
+  // ---------- Emoções ----------
+  meiaVidaEmocoes: Record<NomeEmocao, number>; // em horas do jogo
+  contagioEmocional: number; // 0–1: quanto as emoções passam numa conversa
+
+  // ---------- Conflitos ----------
+  permitirRoubos: boolean;
+  permitirBrigas: boolean;
+  tendenciaRoubo: number; // 1 = normal
+
+  // ---------- Idiomas ----------
+  idiomasDiferentesPorGrupo: boolean; // cada grupo inicial com idioma próprio
+  diferencaEntreIdiomas: number; // 0–1: quanto os idiomas dos grupos diferem no início
+  mudancaIdiomaPorAno: number; // fração das palavras que muda por ano
+  idiomasEraModerna: 'reais' | 'inventados';
+
+  // ---------- Acompanhamento de personagens ----------
+  pausarNosAvisos: boolean;
+  segundosPausaAviso: number;
+  acompanharFilhos: boolean; // filhos de acompanhados entram na lista sozinhos
 
   // ---------- Tempo ----------
   segundosPorDia: number; // em 1x: 1 dia do jogo = 30 segundos reais
@@ -110,11 +134,29 @@ export const CONFIG_PADRAO: Config = {
   chanceFilhoPorDia: 0.006,
   expectativaVida: 62,
 
-  coelhosIniciais: 2500,
-  coelhosMax: 4500,
-  lobosIniciais: 70,
-  lobosMax: 220,
-  lobosAtacamPessoas: true,
+  vacasIniciais: 260,
+  ovelhasIniciais: 420,
+  rebanhosIniciais: 26,
+  animaisMax: 5000,
+  pastoCrescimentoPorDia: 8,
+  facilidadeDomesticacao: 1,
+  leitePorVacaPorDia: 1.5,
+
+  meiaVidaEmocoes: { ...MEIA_VIDA_PADRAO },
+  contagioEmocional: 0.12,
+
+  permitirRoubos: true,
+  permitirBrigas: true,
+  tendenciaRoubo: 1,
+
+  idiomasDiferentesPorGrupo: true,
+  diferencaEntreIdiomas: 0.6,
+  mudancaIdiomaPorAno: 0.02,
+  idiomasEraModerna: 'inventados',
+
+  pausarNosAvisos: true,
+  segundosPausaAviso: 30,
+  acompanharFilhos: true,
 
   segundosPorDia: 30,
   diasPorAno: 365,
@@ -129,11 +171,11 @@ export const CONFIG_PADRAO: Config = {
 
 /** Configurações salvas para testes rápidos. Cada preset só muda o que precisa. */
 export const PRESETS: Record<string, { nome: string; descricao: string; mudancas: Partial<Config> }> = {
-  padrao: { nome: 'Padrão', descricao: 'Mundo equilibrado, 2.000 pessoas', mudancas: {} },
+  padrao: { nome: 'Padrão', descricao: 'Ilha equilibrada, 2.000 pessoas em 10 povos com idiomas próprios', mudancas: {} },
   pequeno: {
     nome: 'Vila pequena',
-    descricao: '300 pessoas: bom para acompanhar indivíduos',
-    mudancas: { populacaoInicial: 300, arbustos: 1500, coelhosIniciais: 800, lobosIniciais: 30, tamanhoMapa: 400, gruposIniciais: 3 },
+    descricao: '300 pessoas: bom para acompanhar personagens de perto',
+    mudancas: { populacaoInicial: 300, arbustos: 1500, vacasIniciais: 60, ovelhasIniciais: 100, rebanhosIniciais: 8, tamanhoMapa: 400, gruposIniciais: 3 },
   },
   agressivo: {
     nome: 'Povo agressivo',
@@ -142,18 +184,28 @@ export const PRESETS: Record<string, { nome: string; descricao: string; mudancas
   },
   escassez: {
     nome: 'Escassez de comida',
-    descricao: 'Metade da comida: quem sobrevive?',
-    mudancas: { frutosPorDia: 0.8, coelhosIniciais: 1200 },
+    descricao: 'Metade da comida: fome, raiva e roubos',
+    mudancas: { frutosPorDia: 0.8, vacasIniciais: 120, ovelhasIniciais: 200 },
   },
-  lobos: {
-    nome: 'Terra dos lobos',
-    descricao: 'Muitos lobos famintos',
-    mudancas: { lobosIniciais: 400, lobosMax: 1000 },
+  babel: {
+    nome: 'Babel',
+    descricao: '20 povos pequenos com idiomas bem diferentes',
+    mudancas: { gruposIniciais: 20, diferencaEntreIdiomas: 0.9 },
+  },
+  pastores: {
+    nome: 'Pastores',
+    descricao: 'Muitos animais e domesticação mais fácil',
+    mudancas: { vacasIniciais: 600, ovelhasIniciais: 900, facilidadeDomesticacao: 3 },
+  },
+  um_idioma: {
+    nome: 'Um só idioma',
+    descricao: 'Todos falam a mesma língua no início',
+    mudancas: { idiomasDiferentesPorGrupo: false },
   },
   grande: {
     nome: 'Mundo grande (PC forte)',
     descricao: '20.000 pessoas num mapa maior',
-    mudancas: { populacaoInicial: 20000, tamanhoMapa: 2000, arbustos: 60000, coelhosIniciais: 20000, coelhosMax: 50000, lobosIniciais: 1000, lobosMax: 3000, gruposIniciais: 40 },
+    mudancas: { populacaoInicial: 20000, tamanhoMapa: 2000, arbustos: 60000, vacasIniciais: 2500, ovelhasIniciais: 4000, rebanhosIniciais: 200, animaisMax: 40000, gruposIniciais: 40 },
   },
 };
 

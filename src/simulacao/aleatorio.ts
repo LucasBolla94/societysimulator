@@ -9,6 +9,10 @@ export class Aleatorio {
     this.s = seed >>> 0 || 1;
   }
 
+  /** Estado interno (para salvar e carregar mundos). */
+  get estado(): number { return this.s; }
+  set estado(v: number) { this.s = v >>> 0; }
+
   /** Número entre 0 e 1 (algoritmo mulberry32). */
   num(): number {
     let t = (this.s = (this.s + 0x6d2b79f5) >>> 0);

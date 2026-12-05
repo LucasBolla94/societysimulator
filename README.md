@@ -29,6 +29,7 @@ Toda a ideia do projeto está documentada em [`docs/`](docs/README.md). **Leia a
 | Acompanhar personagens e famílias | [docs/13-personagens-e-historias.md](docs/13-personagens-e-historias.md) |
 | Testar teorias de psicologia | [docs/14-psicologia-e-experimentos.md](docs/14-psicologia-e-experimentos.md) |
 | Cidades aleatórias por época | [docs/15-cidades-e-epocas.md](docs/15-cidades-e-epocas.md) |
+| Como as emoções funcionam (com fontes) | [docs/16-emocoes.md](docs/16-emocoes.md) |
 | **Como abrir e jogar** | [docs/10-como-rodar.md](docs/10-como-rodar.md) |
 | Por que escolhemos cada coisa | [docs/decisoes/](docs/decisoes/) |
 | O que conversamos em cada sessão | [docs/sessoes/](docs/sessoes/) |
@@ -57,4 +58,9 @@ society simulator/
 
 ## Status
 
-🟢 **Versão 0.1: Fase 1 (Mundo vivo)** jogável: ilha 3D, 2.000 pessoas com personalidade, coelhos e lobos, nascimento e morte com herança e mutação, poderes de deus e Modo Laboratório.
+🟢 **Versão 0.2** jogável:
+- 2.000 pessoas com **personalidade, 6 emoções e relações**; reações em cadeia (roubo, briga, fofoca, perdão, traição, luto, separação)
+- **10 povos com idiomas próprios** que mudam com o tempo; conversas em **balões** com tradução; aprender idiomas convivendo
+- **Vacas e ovelhas selvagens** que precisam ser **domesticadas** (cercados, leite, abate, roubo de gado)
+- **⭐ Acompanhar personagens e famílias**: avisos com pausa, biografia, árvore, **exportar histórias para IA**
+- **Gravar vídeo** (16:9, 9:16, 1:1), **salvar/carregar mundos**, Modo Laboratório

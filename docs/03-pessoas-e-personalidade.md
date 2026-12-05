@@ -39,7 +39,7 @@ Decidido em 2026-12-05 ([decisão 0009](decisoes/0009-animais-emocoes-idiomas-vi
 | 😠 Raiva | é roubado, agredido, injustiçado, passa fome perto de quem tem muito | briga, discute, rouba, apoia punições e revoltas |
 | 🤔 Curiosidade | vê algo novo (meteoro, estrangeiro, objeto desconhecido) | explora, experimenta, inventa, aprende idiomas |
 
-Outras emoções candidatas (a decidir): 😨 medo, 😢 tristeza, ❤️ amor/afeto.
+Também existem 😨 **medo**, 😢 **tristeza** e ❤️ **amor** (decisão 0012). Tabela completa, durações e fontes científicas em [16-emocoes.md](16-emocoes.md).
 
 **Como personalidade e emoção se misturam:** a personalidade define **quão forte** a emoção bate. Quem tem Instabilidade alta sente raiva mais forte e por mais tempo; quem tem Abertura alta fica curioso mais fácil.
 
