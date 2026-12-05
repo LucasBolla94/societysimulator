@@ -5,10 +5,6 @@ Ideias boas que **não são para agora**. Ficam aqui para não se perderem e nã
 Formato: `- [data] ideia (quem sugeriu): nota`
 
 ## Sociedade
-- [2026-12-05] Religião e crenças surgindo naturalmente
-- [2026-12-05] Várias sociedades no mesmo mapa: comércio, alianças, guerras
-- [2026-12-05] Revoluções contra governos impopulares
-- [2026-12-05] Corrupção em instituições (policial subornável)
 - [2026-12-05] Eleições e partidos na Era Moderna
 
 ## Jogabilidade

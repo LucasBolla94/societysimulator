@@ -78,8 +78,48 @@ Uma profissão é **criada** quando o problema aparece (ver princípio acima) e 
 Momentos marcantes vão para uma **linha do tempo**:
 > Ano 3: primeira casa construída · Ano 11: primeiro roubo · Ano 14: lei contra roubo · Ano 15: Ana se torna a primeira guarda · Ano 40: a vila vira cidade
 
+## 7. Religião
+
+Decidido em 2026-12-05 ([decisão 0004](decisoes/0004-religiao-diplomacia-revolucao-corrupcao.md)).
+
+- **Religiões que já existem:** católica, evangélica e budista (principalmente no modo Era Moderna).
+- **Religiões novas:** as pessoas podem **criar religiões próprias**. Uma pessoa com Abertura alta, depois de um evento marcante (um meteoro, uma seca, uma colheita milagrosa), pode começar uma crença nova. Se outros aderirem, ela vira religião.
+- **Religiões podem se dividir:** um grupo discorda de parte da crença e funda outra.
+- **Efeitos no jogo:** comunidade e ajuda mútua (Social e Segurança sobem), normas morais (podem virar leis), líderes religiosos com influência política, tensão ou convivência entre religiões diferentes.
+- **Cuidado de design:** nenhuma religião é programada como "melhor" ou "pior". Elas são tratadas com respeito; o que muda o resultado são as pessoas, as regras e as circunstâncias.
+
+Ficha de uma religião: nome, fundador, ano de fundação, crenças principais (ex.: valoriza caridade, valoriza trabalho, proíbe violência), rituais e lugares sagrados (Fase 6+), número de fiéis.
+
+## 8. Relações entre sociedades
+
+Várias sociedades podem existir no mesmo mapa e se relacionar:
+
+```
+desconhecidos → contato → comércio / alianças / rivalidade → guerra ou paz
+```
+- **Comércio:** trocar o que sobra pelo que falta. Gera riqueza e amizade entre sociedades.
+- **Diplomacia:** tratados, alianças, fronteiras.
+- **Guerra:** por território, recursos, vingança ou religião. Precisa de exército (nova instituição) e custa vidas e comida.
+- **Fusão:** sociedades podem se juntar (casamentos, conquista, acordo).
+
+## 9. Mudança de governo: lei ou revolução
+
+O povo pode mudar um governo de que não gosta. **O caminho depende deles:**
+
+| Caminho | Quando acontece | Exemplo |
+|---|---|---|
+| **Legal** | existem eleições ou um conselho; personalidades com Responsabilidade alta preferem esse caminho | votar para trocar o líder, aprovar uma nova lei |
+| **Revolução** | não há caminho legal, ou a insatisfação é extrema; personalidades com Instabilidade alta e Amabilidade baixa preferem esse caminho | protestos → revolta → o governo cai (ou reprime) |
+
+Indicador que move tudo isso: **insatisfação** (fome, injustiça, impostos altos, corrupção, desigualdade). A revolução pode vencer ou fracassar; o resultado também vira evento histórico.
+
+## 10. Corrupção
+
+Instituições são feitas de pessoas, e pessoas podem ser corruptas.
+- Chance de corrupção ↑ com: Amabilidade baixa, Responsabilidade baixa, pouca fiscalização, salário ruim.
+- Exemplos: policial que aceita suborno e deixa o ladrão solto; juiz que favorece amigos; líder que desvia comida do celeiro.
+- **Efeitos:** menos medo de punição → mais crimes; a confiança nas instituições cai; a insatisfação sobe (o que pode levar à seção 9).
+- **Combate:** a sociedade pode criar leis e instituições anticorrupção (fiscais, imprensa, eleições).
+
 ## Perguntas em aberto (discutir)
-- Religião e crenças entram? Em que fase?
-- Várias sociedades podem se encontrar, guerrear e fazer comércio?
-- Revoluções: o povo pode derrubar um governo ruim?
-- Corrupção: um policial com Amabilidade baixa pode aceitar suborno?
+- *(nenhuma no momento)*

@@ -10,7 +10,7 @@ Legenda: ✅ feito · 🟡 em andamento · ⬜ não começou
 - [x] Pasta do projeto e estrutura organizada
 - [x] Documentação da ideia (visão, pessoas, sociedade, modos, arquitetura)
 - [x] Git iniciado
-- [ ] Conectar ao repositório remoto (GitHub), aguardando dados do repo
+- [ ] Conectar ao repositório remoto: github.com/LucasBolla94/societysimulator (aguardando permissão de push)
 - [ ] Projeto de código criado (Vite + TypeScript + Three.js) e abrindo uma janela 3D vazia
 
 ## Fase 1: Mundo vivo ⬜
@@ -36,6 +36,9 @@ Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
 - **Normas → leis**: a sociedade cria regras em resposta a problemas
 - Liderança: surgimento de líderes (chefe → conselho → governo)
 - Instituições emergentes: guarda/polícia, juiz, curandeiro/médico, bombeiros
+- Religiões: católica, evangélica, budista e religiões novas criadas pelas pessoas
+- Corrupção dentro das instituições
+- Mudança de governo: por meios legais ou revolução
 - Linha do tempo de eventos históricos
 
 ## Fase 4: Cidades e Era Moderna ⬜
@@ -43,6 +46,7 @@ Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
 - Economia: dinheiro, comércio, empregos, impostos
 - **Modo Era Moderna**: começar numa cidade pronta com instituições já existentes
 - Mais poderes de deus: seca, doença, incêndio, bênção, crise econômica
+- Várias sociedades no mesmo mapa: comércio, alianças, guerras
 
 ## Fase 5: Laboratório de simulações ⬜
 - Rodar simulações em lote sem gráfico (muito rápido)

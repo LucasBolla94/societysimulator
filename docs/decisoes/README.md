@@ -7,6 +7,7 @@ Cada decisão importante do projeto, numerada. **Nunca apague uma decisão**: se
 | 0001 | [Tecnologia: Three.js + TypeScript, desktop](0001-tecnologia.md) | ✅ |
 | 0002 | [Simulação separada do visual](0002-simulacao-separada-do-visual.md) | ✅ |
 | 0003 | [O foco é a sociedade](0003-foco-na-sociedade.md) | ✅ |
+| 0004 | [Religião, relações entre sociedades, revolução e corrupção](0004-religiao-diplomacia-revolucao-corrupcao.md) | ✅ |
 
 ## Modelo para uma nova decisão
 
