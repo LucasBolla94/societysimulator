@@ -10,7 +10,7 @@ Legenda: ✅ feito · 🟡 em andamento · ⬜ não começou
 - [x] Pasta do projeto e estrutura organizada
 - [x] Documentação da ideia (visão, pessoas, sociedade, modos, arquitetura)
 - [x] Git iniciado
-- [ ] Conectar ao repositório remoto: github.com/LucasBolla94/societysimulator (aguardando permissão de push)
+- [x] Conectar ao repositório remoto: github.com/LucasBolla94/societysimulator
 - [ ] Projeto de código criado (Vite + TypeScript + Three.js) e abrindo uma janela 3D vazia
 
 ## Fase 1: Mundo vivo ⬜
@@ -19,7 +19,9 @@ Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
 - Animais simples: coelhos (comem plantas) e lobos (comem coelhos)
 - Pessoas com **necessidades** (fome, energia, saúde) e **personalidade** (versão inicial)
 - Nascimento, envelhecimento e morte; filhos herdam traços dos pais com mutação
-- Painel: população, comida, velocidade do tempo (pausa/1x/5x/50x)
+- Painel: população, comida, velocidade do tempo (pausa, 1x…25x; 1 dia = 30 s em 1x)
+- Configurações em arquivo + presets
+- Medir desempenho real no PC do Lucas
 - Gráfico de população ao longo do tempo
 - 2 poderes de deus: ☄️ meteoro e 🍎 chuva de comida
 - Clicar numa pessoa → ficha com nome, idade, personalidade, necessidades
@@ -27,7 +29,9 @@ Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
 ## Fase 2: Vínculos e vilas ⬜
 - Relações: amizade, inimizade, casal, família
 - Memória: pessoas lembram quem as ajudou ou prejudicou
-- Recursos: madeira, pedra, comida estocada
+- Recursos: madeira, pedra, comida estocada, minérios reais
+- Primeiras descobertas (fogo, ferramentas, cerâmica) com ciência real
+- Família: casamento, separação
 - Construção de casas → surgimento de vilas
 - Primeiras profissões: coletor, caçador, lenhador, construtor
 
@@ -43,7 +47,7 @@ Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
 
 ## Fase 4: Cidades e Era Moderna ⬜
 - Vilas crescem e viram cidades (ruas, bairros, prédios)
-- Economia: dinheiro, comércio, empregos, impostos
+- Economia: escambo → objeto de valor → moeda (inventados por eles); comércio, empregos, impostos
 - **Modo Era Moderna**: começar numa cidade pronta com instituições já existentes
 - Mais poderes de deus: seca, doença, incêndio, bênção, crise econômica
 - Várias sociedades no mesmo mapa: comércio, alianças, guerras

@@ -17,6 +17,8 @@ Toda a ideia do projeto está documentada em [`docs/`](docs/README.md). **Leia a
 | Como surgem regras, polícia, juízes… | [docs/04-sociedade-e-instituicoes.md](docs/04-sociedade-e-instituicoes.md) |
 | Simular do zero ou uma cidade moderna | [docs/05-modos-de-simulacao.md](docs/05-modos-de-simulacao.md) |
 | Como usar modelos do Blender ou da internet | [docs/06-modelos-3d.md](docs/06-modelos-3d.md) |
+| Como eles descobrem e inventam (ciência real) | [docs/07-ciencia-e-tecnologia.md](docs/07-ciencia-e-tecnologia.md) |
+| Configurações, tempo e capacidade do PC | [docs/08-configuracoes-e-desempenho.md](docs/08-configuracoes-e-desempenho.md) |
 | Por que escolhemos cada coisa | [docs/decisoes/](docs/decisoes/) |
 | O que conversamos em cada sessão | [docs/sessoes/](docs/sessoes/) |
 | Ideias guardadas para depois | [docs/ideias/backlog.md](docs/ideias/backlog.md) |

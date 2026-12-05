@@ -121,5 +121,29 @@ Instituições são feitas de pessoas, e pessoas podem ser corruptas.
 - **Efeitos:** menos medo de punição → mais crimes; a confiança nas instituições cai; a insatisfação sobe (o que pode levar à seção 9).
 - **Combate:** a sociedade pode criar leis e instituições anticorrupção (fiscais, imprensa, eleições).
 
+## 11. Economia: eles inventam o dinheiro
+
+Decidido em 2026-12-05 ([decisão 0005](decisoes/0005-economia-e-familia.md)). **Nada de dinheiro pronto no modo Gênese.**
+
+```
+troca direta (escambo) → objeto de valor aceito por todos → moeda → (talvez) papel, banco, crédito
+```
+- **Escambo:** "5 peixes por 1 machado". Só funciona se os dois quiserem o que o outro tem.
+- **Objeto de valor:** com o tempo, a sociedade pode passar a aceitar algo raro, durável e fácil de carregar (ouro, prata, conchas, sal…) como "meio de troca". **Qual objeto vira dinheiro não é programado:** depende do que existe no mundo e do que eles valorizam. Isso usa os materiais reais do mundo ([07-ciencia-e-tecnologia.md](07-ciencia-e-tecnologia.md)).
+- **Moeda:** alguém (líder, governo, ferreiro) começa a cunhar peças padronizadas. Pode aparecer falsificação → leis → fiscal.
+- No modo **Era Moderna**, o dinheiro já existe.
+
+## 12. Família
+
+- **Casamento** e **separação** existem. Compatibilidade de personalidade, convivência e problemas (fome, traição, brigas) influenciam.
+- **Herança** não é obrigatória: se a sociedade **entender** que deve existir, ela cria a regra (e decide quem herda: filhos, cônjuge, a comunidade…).
+- As regras de família (idade para casar, divórcio permitido ou não, herança) são **leis como as outras**: nascem, mudam e podem ser derrubadas.
+
+## 13. Rumo a uma sociedade justa
+
+As pessoas podem **melhorar as próprias regras** com o tempo. Uma regra que gera muita injustiça (ex.: herança só para o filho mais velho deixando os outros na miséria) aumenta a insatisfação, e alguém pode propor mudá-la.
+
+Indicador novo nos gráficos: **⚖️ Justiça percebida**: quanto as pessoas acham que as regras são justas. Não há garantia de que fiquem justas: isso é o que vamos observar nas simulações.
+
 ## Perguntas em aberto (discutir)
-- *(nenhuma no momento)*
+- *(ver sessão de 2026-12-05: idade dos anos e velocidades altas; limites da tecnologia)*

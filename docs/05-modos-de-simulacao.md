@@ -33,9 +33,13 @@ O jogador escolhe **onde a história começa**.
 | Mundo | tamanho do mapa, fertilidade da terra, quantidade de animais |
 | Comida | taxa de crescimento das plantas, frequência de colheitas |
 | Evolução | taxa de mutação dos filhos |
-| Tempo | velocidade (pausa, 1x, 5x, 50x, máximo) |
+| Tempo | 1 dia = 30 s em 1x; velocidades 1x, 2x, 3x, 4x, 5x, 10x, 15x, 20x, 25x; pausa (ver [08](08-configuracoes-e-desempenho.md)) |
 | Modo | Gênese / Era Moderna |
 | Seed | número que gera o mundo (para repetir experimentos) |
+| Economia | começar com escambo (Gênese) ou com dinheiro (Era Moderna) |
+| Ciência | velocidade das descobertas, materiais que existem no mapa, descobertas iniciais |
+
+> **Toda opção é configurável** e pode ser salva como preset para testes ([08](08-configuracoes-e-desempenho.md)).
 
 ## Poderes de deus (durante a simulação)
 

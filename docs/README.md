@@ -13,6 +13,8 @@ Esta pasta é a **memória do projeto**. Regra de ouro: **se decidimos algo, fic
 | 04 | [Sociedade e instituições](04-sociedade-e-instituicoes.md) | Como surgem regras, profissões, polícia, juiz, bombeiros |
 | 05 | [Modos de simulação](05-modos-de-simulacao.md) | Gênese (do zero) e Era Moderna (cidade pronta) |
 | 06 | [Modelos 3D](06-modelos-3d.md) | Blender, modelos da internet, licenças |
+| 07 | [Ciência e tecnologia](07-ciencia-e-tecnologia.md) | Descobertas com elementos, materiais e física reais |
+| 08 | [Configurações e desempenho](08-configuracoes-e-desempenho.md) | Tudo configurável, tempo, capacidade do PC |
 
 ## Pastas
 

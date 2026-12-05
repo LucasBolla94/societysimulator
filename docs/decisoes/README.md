@@ -8,6 +8,9 @@ Cada decisão importante do projeto, numerada. **Nunca apague uma decisão**: se
 | 0002 | [Simulação separada do visual](0002-simulacao-separada-do-visual.md) | ✅ |
 | 0003 | [O foco é a sociedade](0003-foco-na-sociedade.md) | ✅ |
 | 0004 | [Religião, relações entre sociedades, revolução e corrupção](0004-religiao-diplomacia-revolucao-corrupcao.md) | ✅ |
+| 0005 | [Economia e família emergentes](0005-economia-e-familia.md) | ✅ |
+| 0006 | [Descobertas com ciência do mundo real](0006-ciencia-real-e-descobertas.md) | ✅ |
+| 0007 | [Tempo, tudo configurável e meta de desempenho](0007-tempo-configuracao-desempenho.md) | ✅ |
 
 ## Modelo para uma nova decisão
 
