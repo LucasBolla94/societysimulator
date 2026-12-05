@@ -37,4 +37,4 @@ Decidido em 2026-12-05 ([decisão 0009](decisoes/0009-animais-emocoes-idiomas-vi
 
 ## Perguntas em aberto
 - Na **Era Moderna**, os idiomas são reais (português, inglês…) ou inventados?
-- Como mostrar as conversas nos vídeos (balões, legendas, só na ficha)?
+- ~~Como mostrar as conversas?~~ **Balões**, por enquanto (decisão 0010). Traduções em português.

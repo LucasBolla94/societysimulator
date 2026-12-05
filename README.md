@@ -26,6 +26,7 @@ Toda a ideia do projeto está documentada em [`docs/`](docs/README.md). **Leia a
 | Modo Laboratório (séculos em minutos) | [docs/09-modo-laboratorio.md](docs/09-modo-laboratorio.md) |
 | Idiomas e conversas | [docs/11-idiomas-e-conversas.md](docs/11-idiomas-e-conversas.md) |
 | Cenários e gravação de vídeos | [docs/12-cenarios-e-gravacao.md](docs/12-cenarios-e-gravacao.md) |
+| Acompanhar personagens e famílias | [docs/13-personagens-e-historias.md](docs/13-personagens-e-historias.md) |
 | **Como abrir e jogar** | [docs/10-como-rodar.md](docs/10-como-rodar.md) |
 | Por que escolhemos cada coisa | [docs/decisoes/](docs/decisoes/) |
 | O que conversamos em cada sessão | [docs/sessoes/](docs/sessoes/) |

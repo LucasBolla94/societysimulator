@@ -13,6 +13,7 @@ Cada decisão importante do projeto, numerada. **Nunca apague uma decisão**: se
 | 0007 | [Tempo, tudo configurável e meta de desempenho](0007-tempo-configuracao-desempenho.md) | ✅ |
 | 0008 | [Velocidades até 500x, população 2k/100k, crenças erradas configuráveis](0008-velocidades-populacao-crencas.md) | ✅ |
 | 0009 | [Vacas e ovelhas, emoções, idiomas, Era Moderna e foco em vídeos](0009-animais-emocoes-idiomas-videos.md) | ✅ |
+| 0010 | [Gravação, reações emocionais, personagens acompanhados, idioma do jogo](0010-gravacao-reacoes-personagens.md) | ✅ |
 
 ## Modelo para uma nova decisão
 

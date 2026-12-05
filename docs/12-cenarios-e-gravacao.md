@@ -37,8 +37,16 @@ Cenários ficam salvos em arquivos (como os presets) e podem ser compartilhados.
 ### Modo limpo
 Esconde painéis e botões e deixa só o mundo, mais legendas opcionais (data, nome do personagem, tradução das falas).
 
-### Gravar
-Ver as perguntas em aberto: gravar pelo próprio jogo e/ou usar o OBS.
+### Gravar (decisão 0010)
+Os dois caminhos:
+- **OBS:** o jogo tem um **modo limpo** (tecla para esconder tudo) e uma opção de janela no tamanho exato do vídeo.
+- **Dentro do jogo:** botão **⏺ Gravar**, que salva o vídeo direto numa pasta.
+
+### Formatos (decisão 0010)
+À escolha: **16:9** (YouTube), **9:16** (Shorts, TikTok, Reels) e **1:1**. A câmera ajusta o enquadramento ao formato.
+
+### Conversas
+Por enquanto, **balões** em cima das pessoas, com a palavra inventada e a tradução em português.
 
 ## 3. Reprodução (replay)
 Como a simulação usa **seed**, dá para:

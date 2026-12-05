@@ -43,6 +43,21 @@ Outras emoções candidatas (a decidir): 😨 medo, 😢 tristeza, ❤️ amor/a
 
 **Como personalidade e emoção se misturam:** a personalidade define **quão forte** a emoção bate. Quem tem Instabilidade alta sente raiva mais forte e por mais tempo; quem tem Abertura alta fica curioso mais fácil.
 
+### Reações em cadeia (decisão 0010)
+
+Uma emoção **desencadeia uma reação**, a reação gera **novos acontecimentos**, e eles mexem nas emoções de **outras pessoas**. A reação escolhida depende da **emoção do momento + personalidade**.
+
+> **Exemplo: o roubo da vaca**
+> 1. Beto rouba uma vaca de Mirela.
+> 2. Mirela sente **raiva 85**. O que ela faz depende de quem ela é:
+>    - Amabilidade baixa + Instabilidade alta → **vai brigar** com Beto.
+>    - Responsabilidade alta → **reclama ao líder** e pede uma lei.
+>    - Amabilidade alta → **perdoa**, mas guarda a memória ("não confio no Beto").
+> 3. Se ela brigou: Beto fica com **raiva** e **medo**, os amigos de Beto ficam com raiva de Mirela… e **nasce uma rixa entre famílias**.
+> 4. A vila vê a briga e fica **insegura** → apoia criar um guarda.
+
+Assim, uma única emoção pode virar uma história inteira, sem roteiro.
+
 **Emoções contagiam:** raiva e felicidade se espalham nas conversas. Uma multidão com raiva pode virar revolta (ver [04](04-sociedade-e-instituicoes.md)).
 
 ## 2. Personalidade (o modelo "Big Five")

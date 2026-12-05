@@ -40,6 +40,10 @@ Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
 - Primeira versão de **conversas** e **idiomas**
 - Primeiras ferramentas para **gravar** (modo limpo, câmeras)
 - **Cenários** salvos em arquivo
+- **Reações em cadeia** (emoção + personalidade → reação)
+- **⭐ Acompanhar personagens e famílias**: biografia, árvore genealógica, avisos
+- Gravação pelo jogo + modo limpo para o OBS, formatos 16:9 / 9:16 / 1:1, balões de fala
+- Salvar e carregar mundos (para gravar em dias diferentes)
 - Ordem dessas entregas: a combinar com o Lucas
 
 ## Fase 2: Vínculos e vilas ⬜
