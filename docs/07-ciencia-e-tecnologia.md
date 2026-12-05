@@ -50,6 +50,10 @@ roda → carroça → estradas
 
 Cada item terá: pré-requisitos (conhecimentos + materiais + condições físicas), o que libera e o efeito na sociedade.
 
+## Crenças erradas
+
+Decidido em 2026-12-05 ([decisão 0008](decisoes/0008-velocidades-populacao-crencas.md)): as pessoas **podem acreditar em explicações erradas** (ex.: "a doença vem do ar ruim"), e a ciência vai corrigindo com o tempo. A opção `descobertasSempreCorretas` desliga isso para testes.
+
 ## Configurável
 
 - Velocidade das descobertas (realista, rápida, muito rápida)

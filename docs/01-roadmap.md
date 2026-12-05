@@ -6,25 +6,32 @@ Legenda: ✅ feito · 🟡 em andamento · ⬜ não começou
 
 ---
 
-## Fase 0: Fundação 🟡
+## Fase 0: Fundação ✅
 - [x] Pasta do projeto e estrutura organizada
 - [x] Documentação da ideia (visão, pessoas, sociedade, modos, arquitetura)
 - [x] Git iniciado
 - [x] Conectar ao repositório remoto: github.com/LucasBolla94/societysimulator
-- [ ] Projeto de código criado (Vite + TypeScript + Three.js) e abrindo uma janela 3D vazia
+- [x] Projeto de código criado (Vite + TypeScript + Three.js)
 
-## Fase 1: Mundo vivo ⬜
+## Fase 1: Mundo vivo 🟡 (versão 0.1 entregue)
 Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
-- Ilha low-poly com terreno, água, árvores e arbustos com frutas
-- Animais simples: coelhos (comem plantas) e lobos (comem coelhos)
-- Pessoas com **necessidades** (fome, energia, saúde) e **personalidade** (versão inicial)
-- Nascimento, envelhecimento e morte; filhos herdam traços dos pais com mutação
-- Painel: população, comida, velocidade do tempo (pausa, 1x…25x; 1 dia = 30 s em 1x)
-- Configurações em arquivo + presets
-- Medir desempenho real no PC do Lucas
-- Gráfico de população ao longo do tempo
-- 2 poderes de deus: ☄️ meteoro e 🍎 chuva de comida
-- Clicar numa pessoa → ficha com nome, idade, personalidade, necessidades
+- [x] Ilha low-poly com terreno, água, árvores e arbustos com frutas
+- [x] Animais: coelhos (se multiplicam) e lobos (caçam coelhos; com muita fome atacam pessoas sozinhas)
+- [x] Pessoas com **necessidades** (fome, energia, saúde, social) e **personalidade** Big Five
+- [x] Decisão por notas (Utility AI): comer, caçar, dormir, conversar, passear, fugir
+- [x] Personalidade muda o comportamento: curiosos exploram mais, responsáveis guardam comida, amáveis dividem comida, extrovertidos socializam e formam casais, instáveis fogem antes
+- [x] Casais, gravidez, nascimento, envelhecimento e morte; filhos herdam personalidade e velocidade dos pais com mutação
+- [x] Memórias (eventos marcantes) e lembrança de onde achou comida
+- [x] Painel: números, gráficos (população, animais, fome/felicidade, personalidade média, nascimentos/mortes) e história
+- [x] Velocidades de 1x a 500x, pausa, ciclo de dia e noite
+- [x] Poderes de deus: ☄️ meteoro e 🍎 chuva de comida
+- [x] Clicar numa pessoa → ficha completa; seguir com a câmera
+- [x] Cores por sexo, idade, fome, atividade ou traço de personalidade
+- [x] Tela de configuração com presets + editor de TODAS as configurações
+- [x] **Modo Laboratório** (terminal) e **⏩ Avançar** (dentro do jogo)
+- [ ] Medir desempenho no PC do Lucas
+- [ ] Empacotar como programa de Windows (Electron/Tauri)
+- [ ] Simulação em vários núcleos (Web Worker)
 
 ## Fase 2: Vínculos e vilas ⬜
 - Relações: amizade, inimizade, casal, família

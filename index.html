@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Society Simulator</title>
+    <link rel="stylesheet" href="/src/interface/estilo.css" />
+  </head>
+  <body>
+    <canvas id="tela3d"></canvas>
+
+    <!-- ============ TELA INICIAL: CONFIGURAÇÃO ============ -->
+    <div id="telaInicial" class="sobreposicao">
+      <div class="cartao-config">
+        <h1>🌍 Society Simulator</h1>
+        <p class="sub">Configure o mundo, aperte play e observe a sociedade nascer.</p>
+
+        <div class="grade-config">
+          <section>
+            <h3>Início</h3>
+            <label>Preset
+              <select id="cfgPreset"></select>
+            </label>
+            <p id="cfgPresetDesc" class="dica"></p>
+            <label>Modo
+              <select id="cfgModo">
+                <option value="genese">Gênese (do zero)</option>
+                <option value="era-moderna" disabled>Era Moderna (Fase 4)</option>
+              </select>
+            </label>
+            <label>Seed (número do mundo)
+              <input id="cfgSeed" type="number" min="1" />
+            </label>
+            <label>Tamanho do mapa
+              <input id="cfgMapa" type="number" min="200" max="4000" step="50" />
+            </label>
+          </section>
+
+          <section>
+            <h3>População e comida</h3>
+            <label>Pessoas no início <span class="dica">(padrão 2.000, máx. 100.000)</span>
+              <input id="cfgPop" type="number" min="2" max="100000" />
+            </label>
+            <label>Grupos iniciais
+              <input id="cfgGrupos" type="number" min="1" max="200" />
+            </label>
+            <label>Arbustos com frutas
+              <input id="cfgArbustos" type="number" min="0" max="200000" />
+            </label>
+            <label>Frutos por arbusto por dia
+              <input id="cfgFrutos" type="number" min="0" max="10" step="0.1" />
+            </label>
+            <label>Coelhos / Lobos
+              <span class="linha"><input id="cfgCoelhos" type="number" min="0" /><input id="cfgLobos" type="number" min="0" /></span>
+            </label>
+            <label class="check"><input id="cfgLobosAtacam" type="checkbox" /> Lobos podem atacar pessoas</label>
+          </section>
+
+          <section>
+            <h3>Personalidade inicial (média)</h3>
+            <div id="cfgPersonalidade"></div>
+            <label>Variação entre pessoas <output id="outVariacao"></output>
+              <input id="cfgVariacao" type="range" min="0" max="40" />
+            </label>
+            <label>Mutação dos filhos <output id="outMutacao"></output>
+              <input id="cfgMutacao" type="range" min="0" max="100" />
+            </label>
+            <label class="check"><input id="cfgCorretas" type="checkbox" /> Descobertas sempre corretas <span class="dica">(Fase 3)</span></label>
+          </section>
+        </div>
+
+        <details>
+          <summary>⚙️ Todas as configurações (avançado)</summary>
+          <p class="dica">Toda regra do jogo está aqui. Edite e clique em Começar. Os campos acima também atualizam este texto.</p>
+          <textarea id="cfgJson" spellcheck="false"></textarea>
+        </details>
+
+        <button id="btnComecar" class="grande">▶ Começar</button>
+        <p id="cfgErro" class="erro"></p>
+      </div>
+    </div>
+
+    <!-- ============ BARRA DE CIMA ============ -->
+    <header id="barraTopo" class="escondido">
+      <div id="relogio">Ano 1 · Dia 1 · 06:00</div>
+      <div id="velocidades"></div>
+      <div id="velReal" class="dica"></div>
+    </header>
+
+    <!-- ============ PAINEL ESQUERDO ============ -->
+    <aside id="painel" class="escondido">
+      <div id="numeros"></div>
+      <div class="caixa">
+        <div class="titulo-caixa">
+          <span>📈 Gráfico</span>
+          <select id="selGrafico">
+            <option value="populacao">População</option>
+            <option value="animais">Coelhos e lobos</option>
+            <option value="bemestar">Fome e felicidade</option>
+            <option value="personalidade">Personalidade média</option>
+            <option value="vida">Nascimentos e mortes</option>
+          </select>
+        </div>
+        <canvas id="grafico" width="320" height="150"></canvas>
+      </div>
+      <div class="caixa">
+        <div class="titulo-caixa"><span>📜 História</span></div>
+        <ul id="historia"></ul>
+      </div>
+    </aside>
+
+    <!-- ============ FICHA DA PESSOA ============ -->
+    <aside id="ficha" class="escondido"></aside>
+
+    <!-- ============ FERRAMENTAS ============ -->
+    <footer id="ferramentas" class="escondido">
+      <button data-ferramenta="inspecionar" class="ativo" title="Clique numa pessoa para ver a ficha">🔍 Inspecionar</button>
+      <button data-ferramenta="meteoro" title="Clique no mapa para jogar um meteoro">☄️ Meteoro</button>
+      <button data-ferramenta="comida" title="Clique no mapa para fazer chover comida">🍎 Chuva de comida</button>
+      <span class="separador"></span>
+      <label class="avancar">⏩ Avançar
+        <input id="avancarQtd" type="number" min="1" max="10000" value="1" />
+        <select id="avancarUnidade"><option value="ano">anos</option><option value="dia">dias</option></select>
+        <button id="btnAvancar">Ir</button>
+      </label>
+      <span class="separador"></span>
+      <label>🎨 Cores
+        <select id="selCores">
+          <option value="sexo">Sexo</option>
+          <option value="idade">Idade</option>
+          <option value="fome">Fome</option>
+          <option value="estado">O que está fazendo</option>
+          <option value="amabilidade">Amabilidade</option>
+          <option value="extroversao">Extroversão</option>
+          <option value="abertura">Abertura</option>
+          <option value="responsabilidade">Responsabilidade</option>
+          <option value="instabilidade">Instabilidade</option>
+        </select>
+      </label>
+      <span class="separador"></span>
+      <button id="btnNovo" title="Voltar à configuração">🔄 Novo mundo</button>
+    </footer>
+
+    <div id="legenda" class="escondido"></div>
+
+    <!-- ============ PROGRESSO DO "AVANÇAR TEMPO" ============ -->
+    <div id="telaAvancar" class="sobreposicao escondido">
+      <div class="cartao-config pequeno">
+        <h2>⏩ Avançando no tempo…</h2>
+        <p id="avancarTexto">Ano 1</p>
+        <div class="barra"><div id="avancarBarra"></div></div>
+        <p class="dica">Modo laboratório: a simulação roda sem desenhar, o mais rápido possível.</p>
+        <button id="btnCancelarAvanco">Parar aqui</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

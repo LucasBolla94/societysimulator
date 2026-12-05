@@ -13,5 +13,7 @@ Formato: `- [data] ideia (quem sugeriu): nota`
 - [2026-12-05] Linha do tempo clicável com eventos históricos
 
 ## Técnico
-- [2026-12-05] Simulação num Web Worker para não travar o gráfico
+- [2026-12-05] Simulação num Web Worker / vários núcleos para passar de ~200x com 2.000 pessoas
 - [2026-12-05] Exportar resultados de simulações em CSV
+- [2026-12-05] Salvar e carregar um mundo no meio da simulação
+- [2026-12-05] Árvores fazerem parte da simulação (madeira, sombra), não só decoração

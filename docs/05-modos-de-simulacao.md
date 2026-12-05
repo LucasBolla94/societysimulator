@@ -18,7 +18,9 @@ O jogador escolhe **onde a história começa**.
 
 > Os dois modos usam **as mesmas regras de comportamento**. A diferença é só o ponto de partida. Uma cidade moderna é uma Gênese "avançada no tempo" e preenchida automaticamente.
 
-## Modo 3: Laboratório (Fase 5)
+## Modo 3: Laboratório (já existe uma versão!)
+
+Detalhes em [09-modo-laboratorio.md](09-modo-laboratorio.md).
 
 - Roda o mesmo mundo várias vezes **sem gráfico** (muito rápido).
 - Muda um botão de cada vez e compara.
@@ -28,12 +30,12 @@ O jogador escolhe **onde a história começa**.
 
 | Grupo | Botões |
 |---|---|
-| População | quantidade inicial, distribuição de idades |
+| População | quantidade inicial (padrão 2.000, até 100.000), número de grupos |
 | Personalidade | média e variedade de cada traço (ex.: "povo mais agressivo") |
 | Mundo | tamanho do mapa, fertilidade da terra, quantidade de animais |
 | Comida | taxa de crescimento das plantas, frequência de colheitas |
 | Evolução | taxa de mutação dos filhos |
-| Tempo | 1 dia = 30 s em 1x; velocidades 1x, 2x, 3x, 4x, 5x, 10x, 15x, 20x, 25x; pausa (ver [08](08-configuracoes-e-desempenho.md)) |
+| Tempo | 1 dia = 30 s em 1x; anos de 365 dias; velocidades 1x–5x, 10x, 15x, 20x, 25x, 50x, 75x, 100x e de 50 em 50 até 500x; pausa (ver [08](08-configuracoes-e-desempenho.md)) |
 | Modo | Gênese / Era Moderna |
 | Seed | número que gera o mundo (para repetir experimentos) |
 | Economia | começar com escambo (Gênese) ou com dinheiro (Era Moderna) |

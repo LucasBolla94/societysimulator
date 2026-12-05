@@ -1,0 +1,38 @@
+# 10: Como rodar o jogo
+
+## Jeito fácil: só jogar
+Abra **`dist/index.html`** com dois cliques. Ele abre no navegador (Chrome ou Edge) e roda direto, sem instalar nada.
+
+> Dica: rode o notebook **na tomada** e, se possível, use o Chrome com a placa de vídeo dedicada (RTX).
+
+## Jeito desenvolvedor (para mudar o código)
+
+Precisa do **Node.js** instalado (versão 20 ou mais nova).
+
+```bash
+# 1. Na pasta do projeto, instalar as dependências (só a primeira vez)
+npm install
+
+# 2. Abrir em modo desenvolvimento (atualiza sozinho quando o código muda)
+npm run dev
+#    → abre http://localhost:5173 no navegador
+
+# 3. Gerar a versão final em arquivo único (dist/index.html)
+npm run build
+
+# 4. Modo Laboratório (sem gráfico, ver docs/09)
+npm run lab -- --anos 50
+```
+
+## Controles
+| Ação | Como |
+|---|---|
+| Mover a câmera | arrastar com o botão esquerdo |
+| Girar | arrastar com o botão direito |
+| Zoom | rodinha do mouse |
+| Pausar | barra de espaço ou ⏸ |
+| Velocidade | botões 1x … 500x no topo |
+| Ver uma pessoa | ferramenta 🔍 e clicar nela |
+| Meteoro / chuva de comida | escolher a ferramenta e clicar no mapa |
+| Pular tempo | ⏩ Avançar N anos/dias → Ir |
+| Mudar as cores | 🎨 Cores (sexo, idade, fome, o que está fazendo, cada traço de personalidade) |

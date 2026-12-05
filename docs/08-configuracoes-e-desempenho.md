@@ -13,21 +13,12 @@ Decidido em 2026-12-05 ([decisão 0007](decisoes/0007-tempo-configuracao-desempe
 | Item | Valor |
 |---|---|
 | Velocidade normal (1x) | **1 dia do jogo = 30 segundos** |
-| Velocidades | 1x, 2x, 3x, 4x, 5x, 10x, 15x, 20x, 25x (lista configurável) |
+| Velocidades | 1x–5x, 10x, 15x, 20x, 25x, 50x, 75x, 100x e de 50 em 50 até **500x** (lista configurável) |
 | Pausa | sim |
 
-### ⚠️ Conta importante (em discussão)
+### Anos normais + Laboratório
 
-Com 365 dias por ano:
-- 1 ano em 1x = 365 × 30 s ≈ **3 horas**
-- 1 ano em 25x ≈ **7 minutos**
-- 100 anos em 25x ≈ **12 horas**
-
-Do zero até a era moderna são milhares de anos. Opções em discussão:
-1. Velocidades maiores (100x, 500x, "máximo")
-2. Ano do jogo mais curto (ex.: 4 estações de 10 dias = 40 dias por ano)
-3. Modo Laboratório sem gráfico (roda séculos em minutos)
-4. Combinação dos anteriores
+Decidido: os anos têm **365 dias**. Para ver séculos, usamos o **Modo Laboratório** e o botão **⏩ Avançar** ([09-modo-laboratorio.md](09-modo-laboratorio.md)).
 
 ## Máquina de referência (PC do Lucas)
 
@@ -54,4 +45,13 @@ Do zero até a era moderna são milhares de anos. Opções em discussão:
 - Garantir que o jogo use a **RTX 4050** e não a placa integrada (o app vai pedir "alto desempenho").
 - No momento da medição havia só ~2,6 GB de memória livre: fechar programas pesados ajuda.
 
-> Meta: medir de verdade na Fase 1 e atualizar esta tabela.
+### Primeira medição (versão 0.1, servidor de testes, 1 núcleo)
+
+| Situação | Resultado |
+|---|---|
+| 2.000 pessoas + ~4.000 coelhos, sem gráfico | ~6 dias de jogo por segundo ≈ **185x** |
+| 300 pessoas (preset Vila pequena) | bem mais rápido |
+
+O PC do Lucas deve ser mais rápido que o servidor de testes. Se a velocidade escolhida passar do limite, o jogo mostra **⚠️ real: Nx**. Próximo passo de desempenho: simulação em vários núcleos (Web Worker).
+
+> Medir no PC do Lucas e atualizar esta tabela.

@@ -4,6 +4,10 @@ Um simulador 3D de sociedade no estilo *god simulator*: você configura o mundo,
 
 > **Foco do projeto:** a **sociedade**. O visual 3D é a janela para ver a simulação; o coração é o comportamento das pessoas e das instituições que elas criam.
 
+## ▶ Jogar agora
+
+Abra **`dist/index.html`** com dois cliques. Detalhes em [docs/10-como-rodar.md](docs/10-como-rodar.md).
+
 ## Comece por aqui
 
 Toda a ideia do projeto está documentada em [`docs/`](docs/README.md). **Leia antes de mudar qualquer coisa.** É ela que impede a gente de se perder.
@@ -19,6 +23,8 @@ Toda a ideia do projeto está documentada em [`docs/`](docs/README.md). **Leia a
 | Como usar modelos do Blender ou da internet | [docs/06-modelos-3d.md](docs/06-modelos-3d.md) |
 | Como eles descobrem e inventam (ciência real) | [docs/07-ciencia-e-tecnologia.md](docs/07-ciencia-e-tecnologia.md) |
 | Configurações, tempo e capacidade do PC | [docs/08-configuracoes-e-desempenho.md](docs/08-configuracoes-e-desempenho.md) |
+| Modo Laboratório (séculos em minutos) | [docs/09-modo-laboratorio.md](docs/09-modo-laboratorio.md) |
+| **Como abrir e jogar** | [docs/10-como-rodar.md](docs/10-como-rodar.md) |
 | Por que escolhemos cada coisa | [docs/decisoes/](docs/decisoes/) |
 | O que conversamos em cada sessão | [docs/sessoes/](docs/sessoes/) |
 | Ideias guardadas para depois | [docs/ideias/backlog.md](docs/ideias/backlog.md) |
@@ -39,9 +45,11 @@ society simulator/
 ├── assets/              ← arquivos visuais
 │   ├── modelos/         ← modelos 3D (.glb) do Blender ou da internet
 │   └── texturas/
-└── tools/               ← scripts de ajuda (rodar simulações em lote etc.)
+├── tools/               ← Modo Laboratório (npm run lab)
+├── dist/                ← o jogo pronto em um arquivo só (index.html)
+└── resultados/          ← planilhas geradas pelo Laboratório
 ```
 
 ## Status
 
-🟡 **Fase 0: Fundação.** Documentação e estrutura prontas. Código ainda não começou.
+🟢 **Versão 0.1: Fase 1 (Mundo vivo)** jogável: ilha 3D, 2.000 pessoas com personalidade, coelhos e lobos, nascimento e morte com herança e mutação, poderes de deus e Modo Laboratório.

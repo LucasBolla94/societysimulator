@@ -2,7 +2,7 @@
 node_modules/
 
 # Builds
-dist/
+# dist/ fica no git: é o jogo pronto em um arquivo só
 release/
 out/
 
