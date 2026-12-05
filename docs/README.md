@@ -20,6 +20,8 @@ Esta pasta é a **memória do projeto**. Regra de ouro: **se decidimos algo, fic
 | 11 | [Idiomas e conversas](11-idiomas-e-conversas.md) | Como nascem, mudam e se misturam os idiomas |
 | 12 | [Cenários e gravação](12-cenarios-e-gravacao.md) | Montar situações e filmar vídeos |
 | 13 | [Personagens e histórias](13-personagens-e-historias.md) | Acompanhar personagens e famílias, biografias, árvore |
+| 14 | [Psicologia e experimentos](14-psicologia-e-experimentos.md) | Teorias reais que dá para simular + regra de honestidade |
+| 15 | [Cidades e épocas](15-cidades-e-epocas.md) | Cidades aleatórias por seed, da pré-história a hoje |
 
 ## Pastas
 

@@ -14,6 +14,7 @@ Cada decisão importante do projeto, numerada. **Nunca apague uma decisão**: se
 | 0008 | [Velocidades até 500x, população 2k/100k, crenças erradas configuráveis](0008-velocidades-populacao-crencas.md) | ✅ |
 | 0009 | [Vacas e ovelhas, emoções, idiomas, Era Moderna e foco em vídeos](0009-animais-emocoes-idiomas-videos.md) | ✅ |
 | 0010 | [Gravação, reações emocionais, personagens acompanhados, idioma do jogo](0010-gravacao-reacoes-personagens.md) | ✅ |
+| 0011 | [Experimentos de psicologia, cidades aleatórias por época, narração do Lucas](0011-psicologia-cidades-epocas.md) | ✅ |
 
 ## Modelo para uma nova decisão
 

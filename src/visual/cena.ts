@@ -85,6 +85,13 @@ export class Cena {
   /** Monta a cena para um mundo novo. */
   montar(mundo: Mundo): void {
     this.mundo = mundo;
+    // libera a memória do mundo anterior (senão "Novo mundo" vai acumulando memória)
+    this.grupoMundo.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (mesh.geometry) mesh.geometry.dispose();
+      const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mat)) mat.forEach((x) => x.dispose()); else mat?.dispose();
+    });
     this.grupoMundo.clear();
     this.selecionada = null;
     const t = mundo.terreno;
@@ -153,14 +160,7 @@ export class Cena {
     this.grupoMundo.add(this.arbustosMesh);
 
     // ---------- pessoas: corpo + cabeça ----------
-    const cap = Math.min(mundo.cfg.populacaoMaxima, Math.max(mundo.cfg.populacaoInicial * 4, 5000));
-    const corpoGeo = new THREE.CylinderGeometry(0.32, 0.42, 1.25, 6).translate(0, 0.62, 0);
-    const cabecaGeo = new THREE.IcosahedronGeometry(0.3, 0).translate(0, 1.5, 0);
-    this.corpos = new THREE.InstancedMesh(corpoGeo, new THREE.MeshLambertMaterial({ flatShading: true }), cap);
-    this.cabecas = new THREE.InstancedMesh(cabecaGeo, new THREE.MeshLambertMaterial({ color: 0xf0c8a0, flatShading: true }), cap);
-    this.corpos.frustumCulled = false;
-    this.cabecas.frustumCulled = false;
-    this.grupoMundo.add(this.corpos, this.cabecas);
+    this.criarMalhasPessoas(Math.max(mundo.cfg.populacaoInicial * 2, 4000));
 
     // ---------- animais ----------
     const coelhoGeo = new THREE.BoxGeometry(0.5, 0.4, 0.75).translate(0, 0.2, 0);
@@ -181,6 +181,24 @@ export class Cena {
     this.camera.position.set(cx + 60, t.altura(cx, cz) + 70, cz + 90);
     this.controles.maxDistance = tam * 1.4;
     this.scene.fog = new THREE.Fog(0x9fd0f0, tam * 0.9, tam * 2.6);
+  }
+
+  /** Cria (ou recria maiores) as malhas das pessoas. */
+  private criarMalhasPessoas(capacidade: number): void {
+    for (const m of [this.corpos, this.cabecas]) {
+      if (!m) continue;
+      this.grupoMundo.remove(m);
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+      m.dispose();
+    }
+    const corpoGeo = new THREE.CylinderGeometry(0.32, 0.42, 1.25, 6).translate(0, 0.62, 0);
+    const cabecaGeo = new THREE.IcosahedronGeometry(0.3, 0).translate(0, 1.5, 0);
+    this.corpos = new THREE.InstancedMesh(corpoGeo, new THREE.MeshLambertMaterial({ flatShading: true }), capacidade);
+    this.cabecas = new THREE.InstancedMesh(cabecaGeo, new THREE.MeshLambertMaterial({ color: 0xf0c8a0, flatShading: true }), capacidade);
+    this.corpos.frustumCulled = false;
+    this.cabecas.frustumCulled = false;
+    this.grupoMundo.add(this.corpos, this.cabecas);
   }
 
   // =========================================================
@@ -238,6 +256,8 @@ export class Cena {
 
   private atualizarPessoas(alpha: number): void {
     const m = this.mundo;
+    // a população cresceu além do espaço reservado? aumenta (antes, as pessoas extras ficavam invisíveis)
+    if (m.pessoas.length > this.corpos!.instanceMatrix.count) this.criarMalhasPessoas(Math.ceil(m.pessoas.length * 1.5));
     const corpos = this.corpos!, cabecas = this.cabecas!;
     const n = Math.min(m.pessoas.length, corpos.instanceMatrix.count);
     const t = m.terreno;
@@ -377,13 +397,24 @@ export class Cena {
           (explosao.material as THREE.MeshBasicMaterial).opacity = 1 - t;
         },
       });
-      const cratera = new THREE.Mesh(
-        new THREE.CircleGeometry(raio, 20).rotateX(-Math.PI / 2),
-        new THREE.MeshBasicMaterial({ color: 0x2b2018, transparent: true, opacity: 0.75, depthWrite: false }),
-      );
-      cratera.position.set(x, y + 0.6, z);
-      this.grupoMundo.add(cratera);
+      this.queimarTerreno(x, z, raio);
     }, 900);
+  }
+
+  /** Escurece o chão onde o meteoro caiu (antes era um disco que flutuava nas encostas). */
+  private queimarTerreno(x: number, z: number, raio: number): void {
+    const geo = this.terrenoMesh?.geometry;
+    if (!geo) return;
+    const pos = geo.attributes.position, cor = geo.attributes.color;
+    const queimado = new THREE.Color(0x2b2018), c = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const d = Math.hypot(pos.getX(i) - x, pos.getZ(i) - z);
+      if (d > raio * 1.2) continue;
+      const forca = d < raio ? 0.85 : 0.85 * (1 - (d - raio) / (raio * 0.2));
+      c.setRGB(cor.getX(i), cor.getY(i), cor.getZ(i)).lerp(queimado, forca);
+      cor.setXYZ(i, c.r, c.g, c.b);
+    }
+    cor.needsUpdate = true;
   }
 
   efeitoChuvaDeComida(x: number, z: number): void {

@@ -62,6 +62,17 @@ export function iniciarTelaConfig(aoComecar: (cfg: Config) => void): { mostrar: 
     preencher();
   }
 
+  // editar o texto avançado também atualiza os campos simples (antes, mexer num campo apagava a edição)
+  json.addEventListener('input', () => {
+    try {
+      cfg = { ...criarConfig('padrao'), ...(JSON.parse(json.value) as Config) };
+      for (const [id, k] of numeros) $<HTMLInputElement>(id).value = String(cfg[k]);
+      erro.textContent = '';
+    } catch {
+      erro.textContent = 'O texto avançado tem um erro de digitação (JSON inválido).';
+    }
+  });
+
   preset.addEventListener('change', () => { cfg = criarConfig(preset.value); preencher(); });
   document.querySelectorAll('#telaInicial .grade-config input, #telaInicial .grade-config select:not(#cfgPreset)').forEach((el) =>
     el.addEventListener('input', lerCampos),

@@ -35,4 +35,5 @@ npm run lab -- --anos 50
 | Ver uma pessoa | ferramenta 🔍 e clicar nela |
 | Meteoro / chuva de comida | escolher a ferramenta e clicar no mapa |
 | Pular tempo | ⏩ Avançar N anos/dias → Ir |
+| Esconder a interface (modo limpo para gravar no OBS) | tecla **H** |
 | Mudar as cores | 🎨 Cores (sexo, idade, fome, o que está fazendo, cada traço de personalidade) |

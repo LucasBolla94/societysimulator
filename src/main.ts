@@ -43,7 +43,7 @@ function montarVelocidades(lista: number[]): void {
   const caixa = $('velocidades');
   caixa.innerHTML = '';
   const pausa = document.createElement('button');
-  pausa.textContent = '⏸';
+  pausa.textContent = '⏸ Pausa';
   pausa.title = 'Pausar (barra de espaço)';
   pausa.addEventListener('click', () => { pausado = !pausado; marcarVelocidade(); });
   caixa.appendChild(pausa);
@@ -96,6 +96,22 @@ cena.renderer.domElement.addEventListener('pointerup', (e) => {
   if (ferramenta === 'inspecionar') selecionar(cena.pessoaPerto(ponto, 5));
   else if (ferramenta === 'meteoro') cena.efeitoMeteoro(ponto.x, ponto.z, m.cfg.raioMeteoro, () => { m.meteoro(ponto.x, ponto.z); atualizarHistoria(m); });
   else if (ferramenta === 'comida') { cena.efeitoChuvaDeComida(ponto.x, ponto.z); m.chuvaDeComida(ponto.x, ponto.z); atualizarHistoria(m); }
+});
+
+// botão clicado perde o foco (senão a barra de espaço "clica" nele de novo e pausa duas vezes)
+document.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('button');
+  if (b) b.blur();
+});
+
+// tecla H: esconde/mostra a interface (modo limpo para gravar no OBS)
+let modoLimpo = false;
+window.addEventListener('keydown', (e) => {
+  if (e.code !== 'KeyH' || !mundo) return;
+  if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
+  modoLimpo = !modoLimpo;
+  for (const id of ['barraTopo', 'painel', 'ferramentas', 'legenda']) $(id).classList.toggle('escondido', modoLimpo);
+  if (modoLimpo) $('ficha').classList.add('escondido'); else if (cena.selecionada) desenharFicha(mundo, cena.selecionada, acoesFicha);
 });
 
 window.addEventListener('keydown', (e) => {
@@ -191,7 +207,7 @@ function quadro(agora: number): void {
     atualizarNumeros(m);
     desenharGrafico(m);
     atualizarHistoria(m);
-    if (cena.selecionada) {
+    if (cena.selecionada && !modoLimpo) {
       if (cena.selecionada.saude === -999) cena.seguir = false;
       desenharFicha(m, cena.selecionada, acoesFicha);
     }

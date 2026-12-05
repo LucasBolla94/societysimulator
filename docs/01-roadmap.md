@@ -44,7 +44,12 @@ Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
 - **⭐ Acompanhar personagens e famílias**: biografia, árvore genealógica, avisos
 - Gravação pelo jogo + modo limpo para o OBS, formatos 16:9 / 9:16 / 1:1, balões de fala
 - Salvar e carregar mundos (para gravar em dias diferentes)
-- Ordem dessas entregas: a combinar com o Lucas
+- Ordem aprovada (decisão 0011): 1) vacas e ovelhas + domesticação → 2) emoções + reações → 3) ⭐ personagens + biografia + árvore → 4) balões de conversa → 5) modo limpo + gravar + salvar mundo
+
+## Depois da 0.2: épocas e experimentos ⬜
+- Gerador de **cidades aleatórias por época** (pré-história → moderna) ([15](15-cidades-e-epocas.md))
+- **Ferramentas de experimento**: controle × teste, repetições, medidores sociais, "injetar" pessoa ([14](14-psicologia-e-experimentos.md))
+- Cenários prontos de teorias clássicas (Caverna dos Ladrões, Tragédia dos Comuns…)
 
 ## Fase 2: Vínculos e vilas ⬜
 - Relações: amizade, inimizade, casal, família

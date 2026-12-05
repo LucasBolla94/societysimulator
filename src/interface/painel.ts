@@ -72,8 +72,12 @@ export function desenharGrafico(m: Mundo): void {
   const canvas = $<HTMLCanvasElement>('grafico');
   const tipo = $<HTMLSelectElement>('selGrafico').value;
   const series = SERIES[tipo];
+  // ajusta à tela de alta resolução (antes o gráfico ficava borrado)
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.clientWidth || 320, H = canvas.clientHeight || 150;
+  if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
   const ctx = canvas.getContext('2d')!;
-  const W = canvas.width, H = canvas.height;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
   const hist = m.historico;
   if (hist.length < 2) return;
