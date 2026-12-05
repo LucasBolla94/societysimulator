@@ -1,0 +1,58 @@
+# 01: Roadmap
+
+Construímos em fases. **Cada fase termina com algo que roda e dá para brincar.** Não pulamos fase.
+
+Legenda: ✅ feito · 🟡 em andamento · ⬜ não começou
+
+---
+
+## Fase 0: Fundação 🟡
+- [x] Pasta do projeto e estrutura organizada
+- [x] Documentação da ideia (visão, pessoas, sociedade, modos, arquitetura)
+- [x] Git iniciado
+- [ ] Conectar ao repositório remoto (GitHub), aguardando dados do repo
+- [ ] Projeto de código criado (Vite + TypeScript + Three.js) e abrindo uma janela 3D vazia
+
+## Fase 1: Mundo vivo ⬜
+Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
+- Ilha low-poly com terreno, água, árvores e arbustos com frutas
+- Animais simples: coelhos (comem plantas) e lobos (comem coelhos)
+- Pessoas com **necessidades** (fome, energia, saúde) e **personalidade** (versão inicial)
+- Nascimento, envelhecimento e morte; filhos herdam traços dos pais com mutação
+- Painel: população, comida, velocidade do tempo (pausa/1x/5x/50x)
+- Gráfico de população ao longo do tempo
+- 2 poderes de deus: ☄️ meteoro e 🍎 chuva de comida
+- Clicar numa pessoa → ficha com nome, idade, personalidade, necessidades
+
+## Fase 2: Vínculos e vilas ⬜
+- Relações: amizade, inimizade, casal, família
+- Memória: pessoas lembram quem as ajudou ou prejudicou
+- Recursos: madeira, pedra, comida estocada
+- Construção de casas → surgimento de vilas
+- Primeiras profissões: coletor, caçador, lenhador, construtor
+
+## Fase 3: Sociedade e regras ⬜ ← **coração do jogo**
+- Conflitos: roubo, briga, disputa por território
+- **Normas → leis**: a sociedade cria regras em resposta a problemas
+- Liderança: surgimento de líderes (chefe → conselho → governo)
+- Instituições emergentes: guarda/polícia, juiz, curandeiro/médico, bombeiros
+- Linha do tempo de eventos históricos
+
+## Fase 4: Cidades e Era Moderna ⬜
+- Vilas crescem e viram cidades (ruas, bairros, prédios)
+- Economia: dinheiro, comércio, empregos, impostos
+- **Modo Era Moderna**: começar numa cidade pronta com instituições já existentes
+- Mais poderes de deus: seca, doença, incêndio, bênção, crise econômica
+
+## Fase 5: Laboratório de simulações ⬜
+- Rodar simulações em lote sem gráfico (muito rápido)
+- Comparar cenários lado a lado ("com polícia" vs "sem polícia")
+- Exportar resultados (CSV/gráficos)
+- Salvar e carregar mundos
+
+## Fase 6: Visual de verdade ⬜
+- Trocar formas simples por modelos do Blender ou da internet
+- Animações (andar, trabalhar, dormir)
+- Dia e noite, clima
+
+> O visual melhora aos poucos em todas as fases, mas a Fase 6 é quando ele vira prioridade.

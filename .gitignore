@@ -1,0 +1,28 @@
+# Dependências
+node_modules/
+
+# Builds
+dist/
+release/
+out/
+
+# Arquivos de backup do Blender
+*.blend1
+*.blend2
+
+# Resultados de simulações em lote (podem ficar enormes)
+resultados/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+
+# Logs e segredos
+*.log
+.env
+.env.*
