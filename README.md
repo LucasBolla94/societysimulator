@@ -6,7 +6,7 @@ Um simulador 3D de sociedade no estilo *god simulator*: você configura o mundo,
 
 ## ▶ Jogar agora
 
-Abra **`dist/index.html`** com dois cliques. Detalhes em [docs/10-como-rodar.md](docs/10-como-rodar.md).
+Dois cliques em **`JOGAR`** (ou em `dist/index.html`). Detalhes em [docs/10-como-rodar.md](docs/10-como-rodar.md).
 
 ## Comece por aqui
 
@@ -24,6 +24,8 @@ Toda a ideia do projeto está documentada em [`docs/`](docs/README.md). **Leia a
 | Como eles descobrem e inventam (ciência real) | [docs/07-ciencia-e-tecnologia.md](docs/07-ciencia-e-tecnologia.md) |
 | Configurações, tempo e capacidade do PC | [docs/08-configuracoes-e-desempenho.md](docs/08-configuracoes-e-desempenho.md) |
 | Modo Laboratório (séculos em minutos) | [docs/09-modo-laboratorio.md](docs/09-modo-laboratorio.md) |
+| Idiomas e conversas | [docs/11-idiomas-e-conversas.md](docs/11-idiomas-e-conversas.md) |
+| Cenários e gravação de vídeos | [docs/12-cenarios-e-gravacao.md](docs/12-cenarios-e-gravacao.md) |
 | **Como abrir e jogar** | [docs/10-como-rodar.md](docs/10-como-rodar.md) |
 | Por que escolhemos cada coisa | [docs/decisoes/](docs/decisoes/) |
 | O que conversamos em cada sessão | [docs/sessoes/](docs/sessoes/) |

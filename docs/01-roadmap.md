@@ -33,6 +33,15 @@ Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
 - [ ] Empacotar como programa de Windows (Electron/Tauri)
 - [ ] Simulação em vários núcleos (Web Worker)
 
+## Mudanças pedidas para a próxima versão (decisão 0009) ⬜
+- Trocar coelhos e lobos por **vacas e ovelhas selvagens**
+- **Emoções:** felicidade, raiva, curiosidade (e outras a decidir)
+- **Domesticação** como primeira grande descoberta
+- Primeira versão de **conversas** e **idiomas**
+- Primeiras ferramentas para **gravar** (modo limpo, câmeras)
+- **Cenários** salvos em arquivo
+- Ordem dessas entregas: a combinar com o Lucas
+
 ## Fase 2: Vínculos e vilas ⬜
 - Relações: amizade, inimizade, casal, família
 - Memória: pessoas lembram quem as ajudou ou prejudicou

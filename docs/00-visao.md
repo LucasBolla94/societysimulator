@@ -6,7 +6,7 @@ Um aquário de sociedade em 3D: você configura o mundo, dá play e observa pess
 
 ## O foco
 
-**A sociedade é o centro.** Animais, natureza e gráfico existem para dar contexto e beleza, mas a pergunta principal do jogo é:
+**A sociedade é o centro.** Animais (vacas e ovelhas, que eles precisam aprender a domesticar), natureza e gráfico existem para dar contexto e beleza, mas a pergunta principal do jogo é:
 
 > *"O que acontece com uma sociedade se eu mudar X?"*
 
@@ -16,6 +16,10 @@ Exemplos de perguntas que o jogador deve conseguir testar:
 - Uma cidade moderna sem bombeiros aguenta quanto tempo?
 - O que acontece se eu jogar uma seca numa sociedade que já tem governo?
 
+## Para que serve
+
+**Gravar vídeos** de histórias e experimentos (decisão 0009). Por isso o simulador precisa ser ótimo para **montar situações** e **filmar** ([12-cenarios-e-gravacao.md](12-cenarios-e-gravacao.md)).
+
 ## Pilares
 
 1. **Emergência, não roteiro.** Nada é programado como "no ano 50 surge a polícia". A polícia surge *porque* houve crimes e as pessoas precisaram de alguém para impedi-los.
@@ -23,6 +27,8 @@ Exemplos de perguntas que o jogador deve conseguir testar:
 3. **Configurar e deixar rodar.** O jogador é um observador/deus, não um prefeito microgerenciando.
 4. **Simulações como experimento.** Poder rodar o mesmo mundo várias vezes (mesma *seed*) mudando um botão e comparar os resultados.
 5. **Dois pontos de partida.** Começar do zero (pré-história) **ou** começar numa cidade moderna já pronta. Ver [05-modos-de-simulacao.md](05-modos-de-simulacao.md).
+6. **Feito para gravar.** Cenários, câmeras de cinema, modo limpo e replay pela seed.
+7. **Pessoas que conversam.** Nomes, emoções e idiomas próprios que nascem, mudam e se misturam ([11-idiomas-e-conversas.md](11-idiomas-e-conversas.md)).
 
 ## Papel do jogador (deus)
 

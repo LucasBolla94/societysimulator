@@ -23,6 +23,28 @@ Cada pessoa é um indivíduo único. Ela tem 5 camadas:
 | 👥 Social | procura amigos, conversa |
 | 🛡️ Segurança | foge, se junta a grupos, apoia a criação de guardas |
 
+## Emoções (o que a pessoa SENTE agora)
+
+Decidido em 2026-12-05 ([decisão 0009](decisoes/0009-animais-emocoes-idiomas-videos.md)).
+
+**Diferença importante:**
+- **Personalidade** = quem a pessoa **é**. Muda devagar, ao longo da vida.
+- **Emoção** = como ela **está agora**. Muda rápido, com o que acontece.
+
+> Exemplo: o Beto tem personalidade calma (Instabilidade baixa). Mas alguém acabou de roubar a comida dele, então agora ele está com **raiva 80**. Daqui a dois dias a raiva passa.
+
+| Emoção (0–100) | Sobe quando… | Muda o comportamento assim |
+|---|---|---|
+| 😊 Felicidade | come bem, tem amigos, nasce um filho, festa | ajuda mais, conversa mais, aceita ideias novas |
+| 😠 Raiva | é roubado, agredido, injustiçado, passa fome perto de quem tem muito | briga, discute, rouba, apoia punições e revoltas |
+| 🤔 Curiosidade | vê algo novo (meteoro, estrangeiro, objeto desconhecido) | explora, experimenta, inventa, aprende idiomas |
+
+Outras emoções candidatas (a decidir): 😨 medo, 😢 tristeza, ❤️ amor/afeto.
+
+**Como personalidade e emoção se misturam:** a personalidade define **quão forte** a emoção bate. Quem tem Instabilidade alta sente raiva mais forte e por mais tempo; quem tem Abertura alta fica curioso mais fácil.
+
+**Emoções contagiam:** raiva e felicidade se espalham nas conversas. Uma multidão com raiva pode virar revolta (ver [04](04-sociedade-e-instituicoes.md)).
+
 ## 2. Personalidade (o modelo "Big Five")
 
 Usamos o modelo mais aceito da psicologia, chamado **Big Five**, com 5 traços. Cada um vai de 0 a 100:

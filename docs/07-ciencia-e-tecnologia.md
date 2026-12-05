@@ -50,6 +50,22 @@ roda → carroça → estradas
 
 Cada item terá: pré-requisitos (conhecimentos + materiais + condições físicas), o que libera e o efeito na sociedade.
 
+## Até onde vai a tecnologia
+
+Decidido (decisão 0009): **sem teto**. Eles podem inventar qualquer coisa que **a física permita**, inclusive tecnologias do futuro. Nada de magia nem coisas impossíveis (máquina do tempo, mais rápido que a luz).
+
+## Domesticação de animais
+
+Só existem **vacas e ovelhas** (decisão 0009), e no começo elas são **selvagens**: fogem e dão coices.
+
+```
+caçar → observar o rebanho → cercar/encurralar → amansar filhotes → criar em cercado
+      → leite, lã, couro, carne sem precisar caçar → reprodução controlada → raças melhores
+```
+- Quem tem **Abertura** e **Curiosidade** altas tenta primeiro.
+- Precisa de pré-requisitos reais: cerca (madeira + ferramenta), comida para os animais (pasto).
+- Dono de rebanho = **riqueza**. Isso cria desigualdade, roubo de gado e as primeiras leis de propriedade.
+
 ## Crenças erradas
 
 Decidido em 2026-12-05 ([decisão 0008](decisoes/0008-velocidades-populacao-crencas.md)): as pessoas **podem acreditar em explicações erradas** (ex.: "a doença vem do ar ruim"), e a ciência vai corrigindo com o tempo. A opção `descobertasSempreCorretas` desliga isso para testes.

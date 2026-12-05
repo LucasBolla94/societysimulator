@@ -17,6 +17,8 @@ Esta pasta é a **memória do projeto**. Regra de ouro: **se decidimos algo, fic
 | 08 | [Configurações e desempenho](08-configuracoes-e-desempenho.md) | Tudo configurável, tempo, capacidade do PC |
 | 09 | [Modo Laboratório](09-modo-laboratorio.md) | Rodar séculos sem gráfico; "Avançar" dentro do jogo |
 | 10 | [Como rodar](10-como-rodar.md) | Abrir o jogo, comandos, controles |
+| 11 | [Idiomas e conversas](11-idiomas-e-conversas.md) | Como nascem, mudam e se misturam os idiomas |
+| 12 | [Cenários e gravação](12-cenarios-e-gravacao.md) | Montar situações e filmar vídeos |
 
 ## Pastas
 

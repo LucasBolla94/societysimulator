@@ -1,7 +1,7 @@
 # 10: Como rodar o jogo
 
 ## Jeito fácil: só jogar
-Abra **`dist/index.html`** com dois cliques. Ele abre no navegador (Chrome ou Edge) e roda direto, sem instalar nada.
+Dois cliques no atalho **Society Simulator** na área de trabalho, ou em **`JOGAR`** dentro da pasta do projeto (os dois abrem `dist/index.html`). Ele abre no navegador (Chrome ou Edge) e roda direto, sem instalar nada.
 
 > Dica: rode o notebook **na tomada** e, se possível, use o Chrome com a placa de vídeo dedicada (RTX).
 
