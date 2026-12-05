@@ -15,6 +15,7 @@ import { MATERIAIS, materiaisVazios, type Construcao, type Material, type Materi
 import type { Mundo } from './mundo';
 import { mover, textoMotivo } from './comportamento';
 import { procurarAnimalSelvagem } from './animais';
+import { tentarComprar } from './economia';
 
 export interface TipoInfo {
   nome: string;
@@ -24,7 +25,8 @@ export interface TipoInfo {
   conhecimento: string | null; // o que precisa saber para construir
   lar: boolean; // é uma casa de família?
   nivel: number; // conforto (para casas) — quanto maior, melhor
-  moradores: number; // quantas pessoas cabem
+  moradores: number; // quantas pessoas cabem (sem ampliações)
+  maxQuartos: number; // quantas vezes dá para ampliar (cada ampliação: +2 pessoas)
   estoque: number; // quanta comida dá para guardar
   raio: number; // tamanho no chão
   comunitaria: boolean;
@@ -32,35 +34,68 @@ export interface TipoInfo {
 }
 
 export const TIPOS: Record<TipoConstrucao, TipoInfo> = {
-  tenda: { nome: 'Tenda de couro', emoji: '⛺', materiais: { madeira: 4, couro: 4 }, trabalho: 16, conhecimento: null, lar: true, nivel: 1, moradores: 4, estoque: 6, raio: 1.8, comunitaria: false, feminino: true },
-  cabana: { nome: 'Cabana de palha', emoji: '🛖', materiais: { madeira: 10, palha: 14 }, trabalho: 60, conhecimento: null, lar: true, nivel: 2, moradores: 6, estoque: 12, raio: 2.2, comunitaria: false, feminino: true },
-  casa_barro: { nome: 'Casa de barro', emoji: '🏠', materiais: { madeira: 12, palha: 10, barro: 24 }, trabalho: 200, conhecimento: 'adobe', lar: true, nivel: 3, moradores: 8, estoque: 20, raio: 2.6, comunitaria: false, feminino: true },
-  casa_pedra: { nome: 'Casa de pedra', emoji: '🏡', materiais: { madeira: 14, pedra: 36, palha: 6, barro: 8 }, trabalho: 400, conhecimento: 'alvenaria', lar: true, nivel: 4, moradores: 10, estoque: 30, raio: 3, comunitaria: false, feminino: true },
-  fogueira: { nome: 'Fogueira do grupo', emoji: '🔥', materiais: { madeira: 4, pedra: 6 }, trabalho: 6, conhecimento: null, lar: false, nivel: 0, moradores: 0, estoque: 0, raio: 1.6, comunitaria: true, feminino: true },
-  deposito: { nome: 'Depósito de comida', emoji: '📦', materiais: { madeira: 10, palha: 6 }, trabalho: 30, conhecimento: null, lar: false, nivel: 0, moradores: 0, estoque: 40, raio: 1.6, comunitaria: false, feminino: false },
-  celeiro: { nome: 'Celeiro do grupo', emoji: '🏚️', materiais: { madeira: 28, palha: 16, pedra: 10, barro: 10 }, trabalho: 300, conhecimento: 'adobe', lar: false, nivel: 0, moradores: 0, estoque: 250, raio: 3.4, comunitaria: true, feminino: false },
+  tenda: { nome: 'Tenda de couro', emoji: '⛺', materiais: { madeira: 4, couro: 4 }, trabalho: 16, conhecimento: null, lar: true, nivel: 1, moradores: 2, maxQuartos: 0, estoque: 6, raio: 1.8, comunitaria: false, feminino: true },
+  cabana: { nome: 'Cabana de palha', emoji: '🛖', materiais: { madeira: 10, palha: 14 }, trabalho: 60, conhecimento: null, lar: true, nivel: 2, moradores: 3, maxQuartos: 1, estoque: 12, raio: 2.2, comunitaria: false, feminino: true },
+  casa_barro: { nome: 'Casa de barro', emoji: '🏠', materiais: { madeira: 12, palha: 10, barro: 24 }, trabalho: 200, conhecimento: 'adobe', lar: true, nivel: 3, moradores: 4, maxQuartos: 2, estoque: 20, raio: 2.6, comunitaria: false, feminino: true },
+  casa_pedra: { nome: 'Casa de pedra', emoji: '🏡', materiais: { madeira: 14, pedra: 36, palha: 6, barro: 8 }, trabalho: 400, conhecimento: 'alvenaria', lar: true, nivel: 4, moradores: 5, maxQuartos: 3, estoque: 30, raio: 3, comunitaria: false, feminino: true },
+  fogueira: { nome: 'Fogueira do grupo', emoji: '🔥', materiais: { madeira: 4, pedra: 6 }, trabalho: 6, conhecimento: null, lar: false, nivel: 0, moradores: 0, maxQuartos: 0, estoque: 0, raio: 1.6, comunitaria: true, feminino: true },
+  deposito: { nome: 'Depósito de comida', emoji: '📦', materiais: { madeira: 10, palha: 6 }, trabalho: 30, conhecimento: null, lar: false, nivel: 0, moradores: 0, maxQuartos: 0, estoque: 40, raio: 1.6, comunitaria: false, feminino: false },
+  ampliacao: { nome: 'Ampliação (quarto novo)', emoji: '🧱', materiais: {}, trabalho: 1, conhecimento: null, lar: false, nivel: 0, moradores: 0, maxQuartos: 0, estoque: 0, raio: 1.3, comunitaria: false, feminino: true },
+  celeiro: { nome: 'Celeiro do grupo', emoji: '🏚️', materiais: { madeira: 28, palha: 16, pedra: 10, barro: 10 }, trabalho: 300, conhecimento: 'adobe', lar: false, nivel: 0, moradores: 0, maxQuartos: 0, estoque: 250, raio: 3.4, comunitaria: true, feminino: false },
 };
 
 export const CONHECIMENTOS: Record<string, string> = {
   domesticacao: 'domesticar animais',
   adobe: 'construir com barro (adobe)',
   alvenaria: 'construir com pedra (alvenaria)',
+  conservacao: 'conservar comida (secar ao sol e defumar)',
+  troca: 'trocar coisas com outras pessoas (escambo)',
+  moeda: 'usar conchas como dinheiro',
 };
+
+/** Quantas pessoas cabem nesta casa (com as ampliações). */
+export function capacidade(o: Construcao): number {
+  return TIPOS[o.tipo].moradores + (o.quartos ?? 0) * 2;
+}
+/** Materiais que a obra pede (a ampliação depende do tamanho da casa). */
+export function materiaisPedidos(o: Construcao): Partial<Materiais> {
+  return o.req ?? TIPOS[o.tipo].materiais;
+}
+export function trabalhoPedido(o: Construcao): number {
+  return o.reqTrabalho ?? TIPOS[o.tipo].trabalho;
+}
+
+// quantos moram em cada casa (conta uma vez por tick, para não pesar)
+let cacheMundo: Mundo | null = null, cacheTick = -1;
+const cacheMoradores = new Map<number, number>();
+export function nMoradores(m: Mundo, larId: number): number {
+  if (cacheMundo !== m || cacheTick !== m.tick) {
+    cacheMundo = m; cacheTick = m.tick;
+    cacheMoradores.clear();
+    for (const p of m.pessoas) if (p.larId) cacheMoradores.set(p.larId, (cacheMoradores.get(p.larId) ?? 0) + 1);
+  }
+  return cacheMoradores.get(larId) ?? 0;
+}
+/** A obra de ampliação/melhoria em andamento desta casa (se houver). */
+function obraDaCasa(m: Mundo, lar: Construcao): Construcao | undefined {
+  for (const o of m.construcoes.values()) if (!o.pronta && o.substitui === lar.id) return o;
+  return undefined;
+}
 
 const CAPACIDADE_CARGA = 8;
 
 export function faltando(o: Construcao): Material | null {
-  const req = TIPOS[o.tipo].materiais;
+  const req = materiaisPedidos(o);
   for (const k of MATERIAIS) if ((req[k] ?? 0) > o.entregue[k] + 0.01) return k;
   return null;
 }
 
 export function progresso(o: Construcao): number {
-  const info = TIPOS[o.tipo];
+  const pede = materiaisPedidos(o);
   let req = 0, ent = 0;
-  for (const k of MATERIAIS) { const r = info.materiais[k] ?? 0; req += r; ent += Math.min(r, o.entregue[k]); }
+  for (const k of MATERIAIS) { const r = pede[k] ?? 0; req += r; ent += Math.min(r, o.entregue[k]); }
   const matFrac = req ? ent / req : 1;
-  return o.pronta ? 1 : matFrac * 0.5 + Math.min(1, o.trabalhoFeito / info.trabalho) * 0.5;
+  return o.pronta ? 1 : matFrac * 0.5 + Math.min(1, o.trabalhoFeito / trabalhoPedido(o)) * 0.5;
 }
 
 export function moradoresDe(m: Mundo, larId: number): Pessoa[] {
@@ -118,12 +153,28 @@ export function avaliarObra(m: Mundo, p: Pessoa, idade: number): { nota: number;
   // 3) tem casa: melhorar (ambição + felicidade), depósito
   if (lar && lar.pronta) {
     const melhor = melhorCasa(p);
-    if (TIPOS[lar.tipo].lar && TIPOS[melhor].nivel > TIPOS[lar.tipo].nivel && e.felicidade > 35) {
+    const n = nMoradores(m, lar.id), cap = capacidade(lar);
+    const lotada = TIPOS[lar.tipo].lar && n > cap;
+    const andamento = obraDaCasa(m, lar);
+    // a família já está ampliando ou melhorando a casa: ajudar (adolescentes também)
+    if (andamento && idade >= 14) {
+      return { nota: 26 + t.responsabilidade / 4 + (lotada ? 10 : 0), acao: () => { p.obraId = andamento.id; p.estado = 'construindo'; p.timer = 24; } };
+    }
+    // casa cheia: ampliar (custa materiais) ou trocar por uma casa maior
+    if (lotada && !andamento && (lar.donoId === p.id || lar.donoId === p.parceiroId || !m.porId.has(lar.donoId)) && idade >= 18) {
+      if ((lar.quartos ?? 0) < TIPOS[lar.tipo].maxQuartos) {
+        return { nota: 30 + t.responsabilidade / 3 + (n - cap) * 5 + e.raiva / 10, acao: () => iniciarAmpliacao(m, p, lar) };
+      }
+      if (TIPOS[melhor].nivel > TIPOS[lar.tipo].nivel) {
+        return { nota: 28 + t.responsabilidade / 3 + (n - cap) * 4, acao: () => iniciarObra(m, p, melhor, false, lar) };
+      }
+    }
+    if (TIPOS[lar.tipo].lar && !andamento && TIPOS[melhor].nivel > TIPOS[lar.tipo].nivel && e.felicidade > 35) {
       return { nota: 15 + t.responsabilidade / 4 + t.abertura / 8 + e.felicidade / 8, acao: () => iniciarObra(m, p, melhor, false, lar) };
     }
     // filho adulto morando com os pais: quando forma casal (ou a casa lota), constrói a própria casa
     const naCasaDosPais = lar.donoId === p.maeId || lar.donoId === p.paiId;
-    if (naCasaDosPais && idade >= 18 && (p.parceiroId || moradoresDe(m, lar.id).length > TIPOS[lar.tipo].moradores)) {
+    if (naCasaDosPais && idade >= 18 && (p.parceiroId || lotada)) {
       return { nota: 25 + t.responsabilidade / 4 + t.abertura / 10, acao: () => { p.larId = 0; iniciarObra(m, p, melhorCasa(p), false); } };
     }
     if (t.responsabilidade > 55 && p.comida >= 5 && !temDeposito(m, lar)) {
@@ -184,7 +235,7 @@ export function iniciarObra(m: Mundo, p: Pessoa, tipo: TipoConstrucao, comunitar
     id: m.proximoId++, tipo, x: lugar[0], z: lugar[1], rot: m.rng.entre(0, Math.PI * 2),
     donoId: comunitaria ? 0 : p.id, grupoId: p.grupoId, comunitaria, pronta: false,
     entregue: materiaisVazios(), trabalhoFeito: 0, iniciadaEm: m.minuto, concluidaEm: -1, ultimoTrabalho: m.minuto,
-    estoque: 0, substitui: substitui?.id ?? 0, abandonada: false,
+    estoque: 0, substitui: substitui?.id ?? 0, abandonada: false, quartos: 0, guardado: materiaisVazios(),
   };
   if (substitui) o.rot = substitui.rot;
   m.construcoes.set(o.id, o);
@@ -200,6 +251,30 @@ export function iniciarObra(m: Mundo, p: Pessoa, tipo: TipoConstrucao, comunitar
   } else {
     m.registrar('obra', `${p.nome} começou a construir ${substitui ? 'uma casa melhor' : 'um lar'}: ${info.nome.toLowerCase()}.`, [p.id], 1, textoMotivo(p, ['responsabilidade']));
   }
+  return o;
+}
+
+/** Ampliação: um quarto novo encostado na casa. Custa ~45% dos materiais da casa. */
+export function iniciarAmpliacao(m: Mundo, p: Pessoa, lar: Construcao): Construcao | null {
+  const base = TIPOS[lar.tipo];
+  const req: Partial<Materiais> = {};
+  for (const k of MATERIAIS) if (base.materiais[k]) req[k] = Math.max(2, Math.round((base.materiais[k] ?? 0) * 0.45));
+  const lado = (lar.quartos ?? 0) % 2 === 0 ? 1 : -1;
+  const ang = lar.rot + (lado > 0 ? 0 : Math.PI) + Math.floor((lar.quartos ?? 0) / 2) * (Math.PI / 2);
+  const d = base.raio + 1.2;
+  const o: Construcao = {
+    id: m.proximoId++, tipo: 'ampliacao', x: lar.x + Math.cos(ang) * d, z: lar.z + Math.sin(ang) * d, rot: lar.rot,
+    donoId: p.id, grupoId: p.grupoId, comunitaria: false, pronta: false,
+    entregue: materiaisVazios(), trabalhoFeito: 0, iniciadaEm: m.minuto, concluidaEm: -1, ultimoTrabalho: m.minuto,
+    estoque: 0, substitui: lar.id, abandonada: false, quartos: 0, guardado: materiaisVazios(),
+    req, reqTrabalho: Math.round(base.trabalho * 0.4),
+  };
+  m.construcoes.set(o.id, o);
+  m.mudouConstrucoes = true;
+  p.obraId = o.id; p.estado = 'construindo'; p.timer = 24;
+  const par = m.porId.get(p.parceiroId);
+  if (par && !par.obraId) par.obraId = o.id;
+  m.registrar('obra', `${p.nome} começou a ampliar a casa: a família não cabe mais (${nMoradores(m, lar.id)} pessoas onde cabem ${capacidade(lar)}).`, [p.id], 2, textoMotivo(p, ['responsabilidade']));
   return o;
 }
 
@@ -258,13 +333,15 @@ function lugarBom(m: Mundo, x: number, z: number, raio: number): boolean {
 export function agirObra(m: Mundo, p: Pessoa, vel: number): void {
   const o = p.obraId ? m.construcoes.get(p.obraId) : undefined;
   if (!o || o.pronta) { p.obraId = 0; p.estado = 'vagando'; p.timer = 0; p.tarefa = ''; return; }
+  if (o.tipo === 'ampliacao' && !m.construcoes.get(o.substitui)) { m.construcoes.delete(o.id); m.mudouConstrucoes = true; p.obraId = 0; p.estado = 'vagando'; return; }
+  const pede = materiaisPedidos(o);
   const precisa = faltando(o);
   const totalCarga = MATERIAIS.reduce((s, k) => s + p.carga[k], 0);
 
   if (precisa) {
-    const temAlgoUtil = MATERIAIS.some((k) => p.carga[k] > 0 && (TIPOS[o.tipo].materiais[k] ?? 0) > o.entregue[k]);
+    const temAlgoUtil = MATERIAIS.some((k) => p.carga[k] > 0 && (pede[k] ?? 0) > o.entregue[k]);
     // está carregando o que a obra precisa (ou está cheio): levar até o canteiro
-    if (p.carga[precisa] >= Math.min(CAPACIDADE_CARGA, (TIPOS[o.tipo].materiais[precisa] ?? 0) - o.entregue[precisa]) || totalCarga >= CAPACIDADE_CARGA) {
+    if (p.carga[precisa] >= Math.min(CAPACIDADE_CARGA, (pede[precisa] ?? 0) - o.entregue[precisa]) || totalCarga >= CAPACIDADE_CARGA) {
       p.tarefa = `levando ${precisa} para a obra`;
       p.alvoX = o.x + 1.2; p.alvoZ = o.z + 1.2;
       if (mover(m, p, vel) || (p.x - o.x) ** 2 + (p.z - o.z) ** 2 < 9) entregar(m, p, o);
@@ -282,6 +359,20 @@ export function agirObra(m: Mundo, p: Pessoa, vel: number): void {
     // ir coletar o material que falta
     if (p.alvoRecurso < 0 || p.tarefa.indexOf(precisa) < 0) {
       if (temAlgoUtil) { p.alvoX = o.x + 1.2; p.alvoZ = o.z + 1.2; if (mover(m, p, vel) || (p.x - o.x) ** 2 + (p.z - o.z) ** 2 < 9) entregar(m, p, o); return; }
+      // 1º: tem guardado em casa? pega lá
+      const lar = p.larId ? m.construcoes.get(p.larId) : undefined;
+      if (lar && lar.pronta && lar.guardado && lar.guardado[precisa] >= 1) {
+        p.tarefa = `pegando ${precisa} guardado em casa`;
+        p.alvoRecurso = -1;
+        p.alvoX = lar.x + 1; p.alvoZ = lar.z + 1;
+        if (mover(m, p, vel) || (p.x - lar.x) ** 2 + (p.z - lar.z) ** 2 < 9) {
+          const q = Math.min(lar.guardado[precisa], CAPACIDADE_CARGA - p.carga[precisa], (pede[precisa] ?? 0) - o.entregue[precisa]);
+          lar.guardado[precisa] -= q; p.carga[precisa] += q;
+        }
+        return;
+      }
+      // 2º: quem sabe trocar pode negociar com um vizinho que tem sobrando
+      if (tentarComprar(m, p, precisa, Math.min(CAPACIDADE_CARGA, (pede[precisa] ?? 0) - o.entregue[precisa]))) return;
       const achou = m.recursos.procurar(m, p, precisa);
       if (!achou) { p.tarefa = `sem ${precisa} por perto`; p.estado = 'vagando'; p.timer = 12; o.ultimoTrabalho = m.minuto; return; }
       p.alvoRecurso = achou[0]; p.alvoX = achou[1]; p.alvoZ = achou[2];
@@ -293,7 +384,7 @@ export function agirObra(m: Mundo, p: Pessoa, vel: number): void {
     if (q <= 0) { p.alvoRecurso = -1; return; } // acabou: procura outro
     p.carga[precisa] = Math.min(CAPACIDADE_CARGA, p.carga[precisa] + q);
     p.energia = Math.max(0, p.energia - 0.4);
-    if (p.carga[precisa] >= CAPACIDADE_CARGA || p.carga[precisa] >= (TIPOS[o.tipo].materiais[precisa] ?? 0) - o.entregue[precisa]) p.alvoRecurso = -1;
+    if (p.carga[precisa] >= CAPACIDADE_CARGA || p.carga[precisa] >= (pede[precisa] ?? 0) - o.entregue[precisa]) p.alvoRecurso = -1;
     return;
   }
 
@@ -305,11 +396,11 @@ export function agirObra(m: Mundo, p: Pessoa, vel: number): void {
   o.trabalhoFeito += (MINUTOS_POR_TICK / 60) * m.cfg.velocidadeConstrucao;
   o.ultimoTrabalho = m.minuto;
   p.energia = Math.max(0, p.energia - 0.3);
-  if (o.trabalhoFeito >= TIPOS[o.tipo].trabalho) concluir(m, o, p);
+  if (o.trabalhoFeito >= trabalhoPedido(o)) concluir(m, o, p);
 }
 
 function entregar(m: Mundo, p: Pessoa, o: Construcao): void {
-  const req = TIPOS[o.tipo].materiais;
+  const req = materiaisPedidos(o);
   for (const k of MATERIAIS) {
     const falta = (req[k] ?? 0) - o.entregue[k];
     if (falta <= 0 || p.carga[k] <= 0) continue;
@@ -332,11 +423,28 @@ function concluir(m: Mundo, o: Construcao, quem: Pessoa): void {
   for (const pp of envolvidos) {
     pp.obraId = 0; pp.tarefa = ''; pp.estado = 'vagando'; pp.timer = 0;
     sentir(pp.emocoes, pp.p, 'felicidade', 25);
+    // sobrou material nas costas? guarda em casa
+    const casa = pp.larId ? m.construcoes.get(pp.larId) : undefined;
+    if (casa && casa.guardado) for (const k of MATERIAIS) { casa.guardado[k] += pp.carga[k]; pp.carga[k] = 0; }
+  }
+  if (o.tipo === 'ampliacao') {
+    const casa = m.construcoes.get(o.substitui);
+    m.construcoes.delete(o.id);
+    if (!casa) return;
+    casa.quartos = (casa.quartos ?? 0) + 1;
+    const dono = m.porId.get(casa.donoId) ?? quem;
+    m.registrar('ampliacao', `${dono.nome} ${dono.sobrenome} ampliou a casa: agora cabem ${capacidade(casa)} pessoas.`, [dono.id, ...envolvidos.filter((x) => x !== dono).slice(0, 5).map((x) => x.id)], 2);
+    m.marco('primeira-ampliacao', `🧱 A família ${dono.sobrenome} fez a primeira ampliação de casa da história.`, [dono.id], casa.x, casa.z);
+    return;
   }
   if (info.lar) {
     const antiga = o.substitui ? m.construcoes.get(o.substitui) : undefined;
     if (antiga) {
       o.estoque = antiga.estoque;
+      o.quartos = Math.min(antiga.quartos ?? 0, info.maxQuartos);
+      if (antiga.guardado) for (const k of MATERIAIS) o.guardado[k] += antiga.guardado[k];
+      // ampliação que ainda não terminou na casa velha: passa para a nova
+      for (const x of m.construcoes.values()) if (x.tipo === 'ampliacao' && x.substitui === antiga.id) x.substitui = o.id;
       for (const pp of m.pessoas) if (pp.larId === antiga.id) pp.larId = o.id;
       m.construcoes.delete(antiga.id);
     }

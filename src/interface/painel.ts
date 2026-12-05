@@ -3,6 +3,7 @@
 import { EMOCOES, EMOJI, COR_EMOCAO, NOME_EMOCAO } from '../simulacao/emocoes';
 import { Mundo, type Evento, type RegistroDia } from '../simulacao/mundo';
 import { TIPOS } from '../simulacao/construcoes';
+import { BENS, EMOJI_BEM, NOME_BEM } from '../simulacao/economia';
 import type { TipoConstrucao } from '../simulacao/entidades';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -38,6 +39,21 @@ export function atualizarNumeros(m: Mundo): void {
     itens.map(([k, v, extra]) => `<div><div class="r">${k}</div><div class="n">${v}</div>${extra ? `<div class="r">${extra}</div>` : ''}</div>`).join('') +
     `<div style="grid-column: 1 / -1"><div class="r">Emoções (média)</div><div class="n pequeno">${emo}</div></div>`;
 
+  // economia
+  const e = m.economia;
+  const pct = (x?: number) => `${Math.round(((x ?? 0) / Math.max(1, m.pessoas.length)) * 100)}%`;
+  const temMoeda = (r.sabemMoeda ?? 0) > 0;
+  $('numerosEconomia').innerHTML = `<div class="grade2">
+      <div><div class="r">🤝 Trocas (total)</div><div class="n">${fmt(e.totalTrocas)}</div></div>
+      <div><div class="r">Sabem trocar</div><div class="n pequeno">${fmt(r.sabemTroca ?? 0)} <span class="r">(${pct(r.sabemTroca)})</span></div></div>
+      <div><div class="r">🥩 Sabem conservar comida</div><div class="n pequeno">${fmt(r.sabemConservar ?? 0)} <span class="r">(${pct(r.sabemConservar)})</span></div></div>
+      <div><div class="r">🐚 Usam dinheiro</div><div class="n pequeno">${temMoeda ? `${fmt(r.sabemMoeda ?? 0)} <span class="r">(${pct(r.sabemMoeda)})</span>` : '<span class="r">ainda não existe</span>'}</div></div>
+      ${temMoeda ? `<div><div class="r">🐚 Conchas circulando</div><div class="n pequeno">${fmt(r.conchas ?? 0)}</div></div>
+      <div><div class="r">1 porção de comida custa</div><div class="n pequeno">${e.valorConcha.toFixed(1)} 🐚</div></div>` : ''}
+    </div>
+    <div class="r" style="margin-top:6px">Preços (em porções de comida${temMoeda ? ' · em conchas' : ''})</div>
+    <div class="tipos">${BENS.map((b) => `<span class="chip" title="${NOME_BEM[b]}">${EMOJI_BEM[b]} ${e.precos[b].toFixed(1)}${temMoeda ? ` · ${(e.precos[b] * e.valorConcha).toFixed(1)}🐚` : ''}</span>`).join('')}</div>`;
+
   // construções: quantas de cada tipo, quantas obras e quem sabe as técnicas
   const prontas: Partial<Record<TipoConstrucao, number>> = {};
   let vazias = 0;
@@ -63,6 +79,14 @@ export function atualizarNumeros(m: Mundo): void {
 type Serie = { nome: string; cor: string; valor: (r: RegistroDia) => number };
 const SERIES: Record<string, Serie[]> = {
   populacao: [{ nome: 'Pessoas', cor: '#ffb347', valor: (r) => r.populacao }],
+  economia: [
+    { nome: 'Trocas/dia', cor: '#ffb347', valor: (r) => r.trocas ?? 0 },
+    { nome: 'Sabem trocar %', cor: '#7ed957', valor: (r) => ((r.sabemTroca ?? 0) / Math.max(1, r.populacao)) * 100 },
+    { nome: 'Usam dinheiro %', cor: '#4fc3f7', valor: (r) => ((r.sabemMoeda ?? 0) / Math.max(1, r.populacao)) * 100 },
+  ],
+  precos: (['comida', 'madeira', 'palha', 'barro', 'pedra'] as const).map((b, i) => ({
+    nome: b, cor: ['#ef6b6b', '#c08a4a', '#e8c66a', '#9a6b45', '#b0aaa2'][i], valor: (r: RegistroDia) => r.precos?.[b] ?? 0,
+  })),
   construcoes: [
     { nome: 'Casas', cor: '#c08a4a', valor: (r) => r.casas ?? 0 },
     { nome: 'Obras', cor: '#ffd54a', valor: (r) => r.obras ?? 0 },

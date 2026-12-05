@@ -56,7 +56,15 @@ Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
 - [x] Interface nova: tela inicial em abas, menu ☰, painéis recolhíveis, botões com nome + dicas, mini-mapa, linha do tempo clicável, cursores, ajuda (?)
 - [ ] Modelos do Blender para as construções
 
-## Depois da 0.3: épocas e experimentos ⬜
+## Versão 0.4 ✅ (decisão 0014)
+- [x] Câmera com W A S D, espaço pausa, 1–5 mudam a velocidade
+- [x] Casas com limite de moradores e **ampliações** (quarto novo custa materiais)
+- [x] Sobrenomes; lista ⭐ agrupada por povo e família, com o papel de cada um
+- [x] Obras subindo de baixo para cima, casas mais detalhadas, animação de trabalho e cargas com formato
+- [x] Economia: guardar materiais, comida que estraga, conservar, **troca** e **moeda (conchas)**, preços e inflação
+- [x] Barras de rolagem bonitas
+
+## Depois da 0.4: épocas e experimentos ⬜
 - Gerador de **cidades aleatórias por época** (pré-história → moderna) ([15](15-cidades-e-epocas.md))
 - **Ferramentas de experimento**: controle × teste, repetições, medidores sociais, "injetar" pessoa ([14](14-psicologia-e-experimentos.md))
 - Cenários prontos de teorias clássicas (Caverna dos Ladrões, Tragédia dos Comuns…)

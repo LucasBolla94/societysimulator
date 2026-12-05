@@ -18,7 +18,8 @@ import type { Animal, Pessoa } from './entidades';
 import { montarFrase, type Assunto } from './idiomas';
 import type { Mundo } from './mundo';
 import { procurarAnimalParaDomesticar, procurarAnimalSelvagem, tentarDomesticar, abaterAnimalProprio } from './animais';
-import { agirObra, avaliarObra, celeiroComComida, fogueiraPerto, usarCeleiro, usarEstoqueDoLar, CONHECIMENTOS } from './construcoes';
+import { agirObra, avaliarObra, capacidade, celeiroComComida, fogueiraPerto, nMoradores, usarCeleiro, usarEstoqueDoLar, CONHECIMENTOS } from './construcoes';
+import { agirJuntar, agirTroca, avaliarEconomia, tentarComprar } from './economia';
 
 const VEL_PESSOA = 0.3; // unidades por minuto
 const RAIO_COMER = 1.6;
@@ -106,9 +107,15 @@ export function atualizarPessoa(m: Mundo, p: Pessoa): void {
   switch (p.estado) {
     case 'dormindo':
       if (p.emCasa) {
-        // dormir em casa descansa mais e acalma
-        p.energia = Math.min(100, p.energia + c.energiaRecuperadaPorHora * horas * 0.4);
-        if ((m.tick + p.id) % 6 === 0) { p.emocoes.medo *= 0.9; sentir(p.emocoes, p.p, 'felicidade', 0.4); }
+        // dormir em casa descansa mais e acalma… a não ser que a casa esteja apertada demais
+        const lar = m.construcoes.get(p.larId);
+        const apertado = !!lar && nMoradores(m, lar.id) > capacidade(lar);
+        p.energia = Math.min(100, p.energia + c.energiaRecuperadaPorHora * horas * (apertado ? 0.15 : 0.4));
+        if ((m.tick + p.id) % 6 === 0) {
+          p.emocoes.medo *= 0.9;
+          if (apertado) { sentir(p.emocoes, p.p, 'raiva', 1.2); sentir(p.emocoes, p.p, 'tristeza', 0.6); }
+          else sentir(p.emocoes, p.p, 'felicidade', 0.4);
+        }
       }
       if (p.energia >= 100 || (!m.ehNoite && p.energia > 75)) { p.estado = 'vagando'; p.timer = 0; p.emCasa = false; }
       break;
@@ -122,6 +129,8 @@ export function atualizarPessoa(m: Mundo, p: Pessoa): void {
       break;
     }
     case 'construindo': agirObra(m, p, VEL_PESSOA * p.genVelocidade); break;
+    case 'juntando': agirJuntar(m, p, VEL_PESSOA * p.genVelocidade); break;
+    case 'trocando': agirTroca(m, p, VEL_PESSOA * p.genVelocidade); break;
     case 'indo-comer':
     case 'comendo': agirComer(m, p); break;
     case 'cacando': agirCacar(m, p); break;
@@ -156,7 +165,8 @@ function decidir(m: Mundo, p: Pessoa, idade: number): void {
   p.timer = 4 + m.rng.inteiro(0, 4);
   if (p.estado === 'dormindo') return;
   const ocupado = p.estado === 'indo-comer' || p.estado === 'comendo' || p.estado === 'cacando' || p.estado === 'domesticando' ||
-    p.estado === 'roubando' || p.estado === 'brigando' || p.estado === 'consolando' || p.estado === 'construindo' || p.estado === 'indo-casa';
+    p.estado === 'roubando' || p.estado === 'brigando' || p.estado === 'consolando' || p.estado === 'construindo' || p.estado === 'indo-casa' ||
+    p.estado === 'juntando' || p.estado === 'trocando';
   const adulto = idade >= 12;
 
   // --- notas básicas (necessidades × personalidade × emoções) ---
@@ -217,6 +227,8 @@ function decidir(m: Mundo, p: Pessoa, idade: number): void {
   // obras: construir o lar, melhorar a casa, ajudar o grupo (calcula de vez em quando, para não pesar)
   let obra: { nota: number; acao: () => void } | null = null;
   if (adulto && (p.obraId || (m.tick + p.id) % 3 === 0)) obra = avaliarObra(m, p, idade);
+  // economia: juntar coisas para guardar, catar conchas (de vez em quando)
+  const eco = adulto && !ocupado && (m.tick + p.id) % 4 === 1 ? avaliarEconomia(m, p, idade) : null;
   // à noite, quem tem fogueira perto vai conversar em volta dela
   const hora = m.hora;
   const fog = hora >= 18 && hora < 22.5 && notaSocial > 10 ? fogueiraPerto(m, p, 70) : undefined;
@@ -234,6 +246,7 @@ function decidir(m: Mundo, p: Pessoa, idade: number): void {
   considerar('consolar', notaConsolar);
   considerar('domesticar', notaDomesticar);
   considerar('obra', obra ? obra.nota : 0);
+  considerar('economia', eco ? eco.nota : 0);
   if (fog) considerar('fogueira', notaSocial + 25);
   // crianças pequenas seguem a mãe (a não ser que precisem comer ou dormir)
   if (idade < 6 && m.porId.has(p.maeId) && escolha !== 'comer' && escolha !== 'dormir') {
@@ -242,7 +255,7 @@ function decidir(m: Mundo, p: Pessoa, idade: number): void {
   }
 
   // já está no meio de algo? só troca se a nova ação for bem mais urgente (sono, briga, medo, fome forte)
-  if (ocupado && escolha !== 'dormir' && escolha !== 'brigar' && escolha !== 'medo' && !(escolha === 'comer' && p.fome > 60 && p.estado === 'construindo')) return;
+  if (ocupado && escolha !== 'dormir' && escolha !== 'brigar' && escolha !== 'medo' && !(escolha === 'comer' && p.fome > 60 && (p.estado === 'construindo' || p.estado === 'juntando'))) return;
   if (p.estado === 'indo-casa' && escolha === 'dormir') return;
 
   switch (escolha) {
@@ -255,6 +268,7 @@ function decidir(m: Mundo, p: Pessoa, idade: number): void {
       return;
     }
     case 'obra': obra!.acao(); return;
+    case 'economia': eco!.acao(); return;
     case 'fogueira': {
       const ang = m.rng.entre(0, Math.PI * 2), r = m.rng.entre(2.5, 4.5);
       p.alvoX = fog!.x + Math.cos(ang) * r; p.alvoZ = fog!.z + Math.sin(ang) * r;
@@ -270,6 +284,8 @@ function decidir(m: Mundo, p: Pessoa, idade: number): void {
       }
       const cel = p.fome > 55 ? celeiroComComida(m, p) : undefined;
       if (cel) { p.estado = 'indo-casa'; p.tarefa = 'celeiro'; p.alvoX = cel.x; p.alvoZ = cel.z; p.timer = 20; return; }
+      // quem sabe negociar pode comprar comida de um vizinho que tem sobrando
+      if (p.fome > 55 && p.comida < 1 && tentarComprar(m, p, 'comida', 3)) return;
       if (procurarArbusto(m, p)) { p.estado = 'indo-comer'; return; }
       if (p.fome > 70 && abaterAnimalProprio(m, p)) return;
       if (p.fome > 50) {

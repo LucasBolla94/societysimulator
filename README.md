@@ -58,7 +58,14 @@ society simulator/
 
 ## Status
 
-🟢 **Versão 0.3** jogável:
+🟢 **Versão 0.4** jogável:
+- **Teclado:** W A S D move a câmera, espaço pausa, 1–5 mudam a velocidade
+- **Casas com limite** de moradores e **ampliações** que custam materiais
+- **Famílias com sobrenome**, lista ⭐ agrupada por povo e família
+- **Economia:** guardar, conservar comida, **troca** e **dinheiro de conchas** (com preços e inflação)
+- Obras subindo de baixo para cima, casas mais bonitas, pessoas trabalhando com ferramentas
+
+Da versão 0.3:
 - **Tempo mais calmo:** 1 dia = 2 min em 1x, câmera lenta (0.1x, 0.25x, 0.5x) até 500x
 - **Construções:** tendas, cabanas, casas de barro e de pedra, fogueiras, depósitos e celeiros. Cada família junta madeira, palha, barro, pedra e couro e constrói a própria casa; o grupo constrói junto
 - **Interface nova:** abas, menu ☰, painéis recolhíveis, mini-mapa, linha do tempo, dicas em todos os botões

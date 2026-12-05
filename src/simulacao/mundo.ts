@@ -13,11 +13,12 @@
 import { Aleatorio, limitar } from './aleatorio';
 import { Config, MINUTOS_POR_DIA, MINUTOS_POR_TICK, TICKS_POR_DIA, type Personalidade } from './config';
 import { EMOCOES, novasEmocoes, sentir, type Emocoes, type NomeEmocao } from './emocoes';
-import { materiaisVazios, type Animal, type Construcao, type Ocorrencia, type Pessoa, type Rebanho, type RegistroPessoa } from './entidades';
+import { MATERIAIS, materiaisVazios, type Animal, type Construcao, type Ocorrencia, type Pessoa, type Rebanho, type RegistroPessoa } from './entidades';
 import { TRACOS } from './entidades';
 import { Grade } from './grade';
 import { CONCEITOS, criarProtoIdioma, derivarIdioma, mudarPalavra, type Idioma } from './idiomas';
-import { gerarNome } from './nomes';
+import { gerarNome, gerarSobrenome } from './nomes';
+import { diaDaEconomia, novaEconomia, type EstadoEconomia } from './economia';
 import { Terreno } from './terreno';
 import { atualizarPessoa, relacao, ajustarRelacao } from './comportamento';
 import { atualizarAnimais, criarAnimaisIniciais, diaDosAnimais } from './animais';
@@ -49,6 +50,13 @@ export interface RegistroDia {
   semTeto: number; // adultos sem casa
   sabemAdobe: number;
   sabemAlvenaria: number;
+  trocas?: number; // trocas no dia
+  sabemTroca?: number;
+  sabemMoeda?: number;
+  sabemConservar?: number;
+  conchas?: number; // em circulação
+  valorConcha?: number;
+  precos?: Record<string, number>;
   personalidade: Personalidade;
 }
 
@@ -98,6 +106,7 @@ export class Mundo {
 
   historico: RegistroDia[] = [];
   eventos: Evento[] = [];
+  economia: EstadoEconomia = novaEconomia();
   ouvintes: ((e: Evento) => void)[] = [];
 
   // ---- acompanhamento de personagens ----
@@ -248,11 +257,12 @@ export class Mundo {
 
   novaPessoa(o: {
     x: number; z: number; sexo: 'M' | 'F'; p: Personalidade; genVel: number; nascimento: number; geracao: number;
-    grupoId: number; idioma: number; pele: number; cabelo: number; roupa: number;
+    grupoId: number; idioma: number; pele: number; cabelo: number; roupa: number; sobrenome?: string;
   }): Pessoa {
     const pessoa: Pessoa = {
       id: this.proximoId++,
       nome: gerarNome(this.rng, o.sexo),
+      sobrenome: o.sobrenome ?? gerarSobrenome(this.rng),
       sexo: o.sexo,
       nascimento: o.nascimento,
       geracao: o.geracao,
@@ -277,6 +287,8 @@ export class Mundo {
       conhece: new Set(),
       comida: 0,
       carga: materiaisVazios(),
+      conchas: 0,
+      troca: null,
       larId: 0,
       obraId: 0,
       tarefa: '',
@@ -294,7 +306,7 @@ export class Mundo {
     this.pessoas.push(pessoa);
     this.porId.set(pessoa.id, pessoa);
     this.registro.set(pessoa.id, {
-      id: pessoa.id, nome: pessoa.nome, sexo: pessoa.sexo, nascimento: pessoa.nascimento, morte: -1, causa: '',
+      id: pessoa.id, nome: pessoa.nome, sobrenome: pessoa.sobrenome, sexo: pessoa.sexo, nascimento: pessoa.nascimento, morte: -1, causa: '',
       paiId: 0, maeId: 0, grupoId: pessoa.grupoId,
     });
     this.mudouPessoas = true;
@@ -504,10 +516,12 @@ export class Mundo {
     diaDosAnimais(this);
     this.recursos.crescer(this);
     diaDasConstrucoes(this);
+    diaDaEconomia(this);
     if (this.diaDoAno === 1) this.mudarIdiomas();
     this.registrarDia();
     this.verificarMarcos();
     this.nascHoje = 0; this.mortesHoje = 0; this.roubosHoje = 0; this.brigasHoje = 0;
+    this.economia.trocasHoje = 0;
   }
 
   private nascer(mae: Pessoa, pai: Pessoa | undefined): Pessoa {
@@ -522,6 +536,7 @@ export class Mundo {
       nascimento: this.minuto, geracao: Math.max(mae.geracao, pai?.geracao ?? 0) + 1, grupoId: mae.grupoId,
       idioma: mae.idiomaNativo,
       pele: herda(mae.pele, pai?.pele, 0.04), cabelo: herda(mae.cabelo, pai?.cabelo, 0.08), roupa: (mae.roupa + this.rng.normal(0, 0.04) + 1) % 1,
+      sobrenome: pai ? pai.sobrenome : mae.sobrenome,
     });
     filho.fluencia = { [mae.idiomaNativo]: 5 };
     if (pai && pai.idiomaNativo !== mae.idiomaNativo) filho.fluencia[pai.idiomaNativo] = 3;
@@ -580,7 +595,7 @@ export class Mundo {
   registrarDia(): void {
     const ps = this.pessoas.filter((p) => p.saude !== -999);
     const n = ps.length || 1;
-    let fome = 0, bem = 0, idade = 0, casais = 0, sabem = 0, semTeto = 0, adobe = 0, alvenaria = 0;
+    let fome = 0, bem = 0, idade = 0, casais = 0, sabem = 0, semTeto = 0, adobe = 0, alvenaria = 0, troca = 0, moeda = 0, conserv = 0, conchas = 0;
     const pers: Personalidade = { abertura: 0, responsabilidade: 0, extroversao: 0, amabilidade: 0, instabilidade: 0 };
     const em = Object.fromEntries(EMOCOES.map((k) => [k, 0])) as Emocoes;
     const falados = new Set<number>();
@@ -593,12 +608,17 @@ export class Mundo {
       if (p.conhece.has('domesticacao')) sabem++;
       if (p.conhece.has('adobe')) adobe++;
       if (p.conhece.has('alvenaria')) alvenaria++;
+      if (p.conhece.has('troca')) troca++;
+      if (p.conhece.has('moeda')) moeda++;
+      if (p.conhece.has('conservacao')) conserv++;
+      conchas += p.conchas;
       if (!p.larId && this.idadeAnos(p) >= 16) semTeto++;
       for (const t of TRACOS) pers[t] += p.p[t];
       for (const k of EMOCOES) em[k] += p.emocoes[k];
       falados.add(p.idiomaNativo);
       const lar = p.larId ? this.construcoes.get(p.larId) : undefined;
-      riqueza.push((this.rebanhoDe.get(p.id) ?? 0) * 5 + p.comida + (lar && lar.donoId === p.id ? TIPOS[lar.tipo].nivel * 10 : 0));
+      const guardado = lar && lar.donoId === p.id && lar.guardado ? MATERIAIS.reduce((s, k) => s + lar.guardado[k] * this.economia.precos[k], 0) + lar.estoque : 0;
+      riqueza.push((this.rebanhoDe.get(p.id) ?? 0) * 5 + p.comida + p.conchas / this.economia.valorConcha + guardado + (lar && lar.donoId === p.id ? TIPOS[lar.tipo].nivel * 10 : 0));
     }
     for (const t of TRACOS) pers[t] = +(pers[t] / n).toFixed(1);
     for (const k of EMOCOES) em[k] = +(em[k] / n).toFixed(1);
@@ -619,6 +639,9 @@ export class Mundo {
       casas: [...this.construcoes.values()].filter((o) => o.pronta && TIPOS[o.tipo].lar).length,
       obras: [...this.construcoes.values()].filter((o) => !o.pronta).length,
       semTeto, sabemAdobe: adobe, sabemAlvenaria: alvenaria, personalidade: pers,
+      trocas: this.economia.trocasHoje, sabemTroca: troca, sabemMoeda: moeda, sabemConservar: conserv, conchas,
+      valorConcha: +this.economia.valorConcha.toFixed(2),
+      precos: Object.fromEntries(Object.entries(this.economia.precos).map(([k, v]) => [k, +v.toFixed(2)])),
     });
   }
 

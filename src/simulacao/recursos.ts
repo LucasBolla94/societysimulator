@@ -125,13 +125,14 @@ export class Recursos {
 
   /** Coleta 1 tick de trabalho. Devolve quanto conseguiu pegar. */
   coletar(m: Mundo, mat: Material, idx: number): number {
+    if (idx < 0) return 0;
     if (mat === 'madeira') {
-      const q = Math.min(0.5, this.arvoreMadeira[idx]); // cortar e rachar madeira leva tempo
+      const q = Math.min(0.5, this.arvoreMadeira[idx] ?? 0); // cortar e rachar madeira leva tempo
       this.arvoreMadeira[idx] -= q;
       return q;
     }
     if (mat === 'pedra') {
-      const q = Math.min(0.4, this.pedraQtd[idx]);
+      const q = Math.min(0.4, this.pedraQtd[idx] ?? 0);
       this.pedraQtd[idx] -= q;
       return q;
     }

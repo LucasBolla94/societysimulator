@@ -262,3 +262,31 @@ kbd { background: rgba(255,255,255,0.12); border: 1px solid var(--borda); border
 @media (max-width: 1300px) {
   #ferramentas .rotulo { display: none; }
 }
+
+/* barras de rolagem finas e discretas (v0.4) */
+* { scrollbar-width: thin; scrollbar-color: rgba(255,179,71,0.45) transparent; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,179,71,0.6); background-clip: padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+/* acompanhados agrupados por povo e família (v0.4) */
+.grupo-povo { border-left: 3px solid var(--cor); padding-left: 8px; margin-bottom: 10px; }
+.cab-povo { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; color: var(--cor); }
+.cab-povo .bola { width: 10px; height: 10px; border-radius: 50%; background: var(--cor); display: inline-block; }
+.cab-povo .sub, .cab-familia .sub { color: var(--fraco); font-weight: 400; font-size: 11px; }
+.familia { background: rgba(255,255,255,0.03); border-radius: 8px; padding: 2px 6px; margin-bottom: 5px; }
+.familia.solo { background: none; padding: 0 0 0 2px; }
+.cab-familia { font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 0; user-select: none; }
+.cab-familia:hover { color: var(--destaque); }
+#acompanhados .familia .item:last-child { border-bottom: none; }
+#acompanhados .papel { font-size: 10px; background: rgba(255,179,71,0.16); color: var(--destaque); border-radius: 8px; padding: 0 6px; margin-left: 2px; }
+#ficha h2 .sobrenome { color: var(--fraco); font-weight: 400; font-size: 16px; }
+#numerosEconomia .tipos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+#numerosEconomia .chip { background: rgba(255,255,255,0.07); border-radius: 12px; padding: 2px 8px; font-size: 12px; }
+#numerosEconomia .r, #numerosConstrucoes .r { color: var(--fraco); font-size: 11px; }
+#numerosEconomia .n, #numerosConstrucoes .n { font-weight: 700; font-size: 16px; }
+#numerosEconomia .n.pequeno, #numerosConstrucoes .n.pequeno { font-size: 14px; }
+.cab-povo .qtd, .cab-familia .qtd { color: var(--fraco); font-weight: 400; font-size: 11px; }
+#acompanhados { max-height: 40vh; }

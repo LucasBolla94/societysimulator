@@ -13,23 +13,101 @@ export interface AcoesAcomp {
   remover: (id: number) => void;
 }
 
+/** Cor de cada povo (a mesma do modo de cores "Povo"). */
+export function corPovo(g: number): string {
+  return `hsl(${Math.round(((g * 0.618) % 1) * 360)}, 70%, 55%)`;
+}
+
+const fechadas = new Set<string>();
+
+/**
+ * Lista agrupada: POVO → FAMÍLIA → pessoas.
+ * Família = acompanhados ligados por pai, mãe, filho ou casal (mesmo se estiverem em casas diferentes).
+ */
 export function desenharAcompanhados(m: Mundo, acoes: AcoesAcomp): void {
   const el = $('acompanhados');
-  const ids = [...m.acompanhados];
-  const linhas = ids.map((id) => {
+  const ids = [...m.acompanhados].filter((id) => m.registro.has(id));
+  // ---- juntar em famílias (union-find) ----
+  const pai = new Map<number, number>(ids.map((id) => [id, id]));
+  const raiz = (x: number): number => { while (pai.get(x) !== x) { pai.set(x, pai.get(pai.get(x)!)!); x = pai.get(x)!; } return x; };
+  const unir = (a: number, b: number) => { if (pai.has(a) && pai.has(b)) pai.set(raiz(a), raiz(b)); };
+  for (const id of ids) {
+    const r = m.registro.get(id)!;
+    unir(id, r.paiId); unir(id, r.maeId);
     const p = m.porId.get(id);
-    const r = m.registro.get(id);
-    if (!r) return '';
-    if (!p) return `<div class="item morto" data-id="${id}"><span>✝️</span><div>${r.nome}<div class="sub">faleceu em ${m.textoData(r.morte)}</div></div><button class="remover" data-rem="${id}">✕</button></div>`;
+    if (p) unir(id, p.parceiroId);
+  }
+  const familias = new Map<number, number[]>();
+  for (const id of ids) { const k = raiz(id); if (!familias.has(k)) familias.set(k, []); familias.get(k)!.push(id); }
+
+  // ---- montar grupos por povo ----
+  type Fam = { chave: string; nome: string; povo: number; idioma: string; membros: number[]; chefe: number };
+  const porPovo = new Map<number, Fam[]>();
+  for (const membros of familias.values()) {
+    membros.sort((a, b) => m.registro.get(a)!.nascimento - m.registro.get(b)!.nascimento);
+    const chefe = membros[0];
+    const rc = m.registro.get(chefe)!;
+    const vivo = membros.map((id) => m.porId.get(id)).find((p) => p);
+    const contagem = new Map<string, number>();
+    for (const id of membros) { const sb = m.registro.get(id)!.sobrenome || ''; if (sb) contagem.set(sb, (contagem.get(sb) ?? 0) + 1); }
+    const sobrenome = [...contagem.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? rc.nome;
+    const fam: Fam = {
+      chave: `f${chefe}`, nome: membros.length > 1 ? `Família ${sobrenome}` : `${rc.nome} ${rc.sobrenome ?? ''}`.trim(),
+      povo: rc.grupoId, idioma: vivo ? m.idiomas.get(vivo.idiomaNativo)?.nome ?? '' : '', membros, chefe,
+    };
+    if (!porPovo.has(fam.povo)) porPovo.set(fam.povo, []);
+    porPovo.get(fam.povo)!.push(fam);
+  }
+
+  // papel de cada um em relação ao mais velho da família
+  const papel = (id: number, chefe: number): string => {
+    if (id === chefe) return '';
+    const r = m.registro.get(id)!, rc = m.registro.get(chefe)!;
+    const f = r.sexo === 'F';
+    if (m.porId.get(chefe)?.parceiroId === id) return f ? 'esposa' : 'marido';
+    if (r.paiId === chefe || r.maeId === chefe) return f ? 'filha' : 'filho';
+    if (rc.paiId === id || rc.maeId === id) return f ? 'mãe' : 'pai';
+    if ((r.paiId && r.paiId === rc.paiId) || (r.maeId && r.maeId === rc.maeId)) return f ? 'irmã' : 'irmão';
+    const avo = [r.paiId, r.maeId].map((x) => m.registro.get(x)).some((x) => x && (x.paiId === chefe || x.maeId === chefe));
+    if (avo) return f ? 'neta' : 'neto';
+    return 'parente';
+  };
+
+  const item = (id: number, chefe: number) => {
+    const p = m.porId.get(id);
+    const r = m.registro.get(id)!;
+    const pp = papel(id, chefe);
+    const tag = pp ? `<span class="papel">${pp}</span>` : '';
+    if (!p) return `<div class="item morto" data-id="${id}"><span>✝️</span><div>${r.nome} ${tag}<div class="sub">faleceu em ${m.textoData(r.morte)}</div></div><button class="remover" data-rem="${id}">✕</button></div>`;
     const dom = emocaoDominante(p.emocoes, p.p);
-    return `<div class="item" data-id="${id}"><span title="${dom.nome}">${EMOJI[dom.nome]}</span><div>${p.nome} <span class="sub">${Math.floor(m.idadeAnos(p))} anos</span><div class="sub">${NOME_ESTADO[p.estado]}</div></div><button class="remover" data-rem="${id}">✕</button></div>`;
-  }).join('');
+    return `<div class="item" data-id="${id}"><span title="${dom.nome}">${EMOJI[dom.nome]}</span><div>${p.sexo === 'M' ? '👨' : '👩'} ${p.nome} ${tag} <span class="sub">${Math.floor(m.idadeAnos(p))} anos</span><div class="sub">${NOME_ESTADO[p.estado]}</div></div><button class="remover" data-rem="${id}">✕</button></div>`;
+  };
+
+  let html = '';
+  for (const [povo, fams] of [...porPovo.entries()].sort((a, b) => a[0] - b[0])) {
+    const cor = corPovo(povo);
+    const total = fams.reduce((s, f) => s + f.membros.length, 0);
+    const idioma = fams.find((f) => f.idioma)?.idioma;
+    html += `<div class="grupo-povo" style="--cor:${cor}"><div class="cab-povo"><span class="bola"></span>Povo ${povo}${idioma ? ` · fala ${idioma}` : ''}<span class="qtd"> · ${total}</span></div>`;
+    for (const f of fams) {
+      const aberta = !fechadas.has(f.chave);
+      if (f.membros.length === 1) { html += `<div class="familia solo">${item(f.membros[0], f.chefe)}</div>`; continue; }
+      html += `<div class="familia${aberta ? '' : ' fechada'}"><div class="cab-familia" data-fam="${f.chave}">${aberta ? '▾' : '▸'} 🏠 ${f.nome} <span class="qtd">${f.membros.length} pessoas</span></div>`;
+      if (aberta) html += f.membros.map((id) => item(id, f.chefe)).join('');
+      html += '</div>';
+    }
+    html += '</div>';
+  }
   el.innerHTML = `
-    <div class="dica contagem">${ids.length} pessoa(s)</div>
-    ${ids.length ? linhas : '<div class="vazio">Clique numa pessoa e use <b>⭐ Acompanhar</b> para seguir a história dela (e da família). Tudo fica registrado para exportar.</div>'}
+    ${ids.length ? html : '<div class="vazio">Clique numa pessoa e use <b>⭐ Acompanhar</b> para seguir a história dela (e da família). Tudo fica registrado para exportar.</div>'}
     <div class="acoes">
-      <button id="btnExportar" ${ids.length ? '' : 'disabled'} title="Baixa um texto pronto para colar numa IA e criar o roteiro">📤 Exportar histórias</button>
+      <button id="btnExportar" ${ids.length ? '' : 'disabled'} data-dica="Baixa um texto pronto para colar numa IA e criar o roteiro">📤 Exportar histórias</button>
     </div>`;
+  el.querySelectorAll<HTMLElement>('.cab-familia').forEach((c) => c.addEventListener('click', () => {
+    const k = c.dataset.fam!;
+    if (fechadas.has(k)) fechadas.delete(k); else fechadas.add(k);
+    desenharAcompanhados(m, acoes);
+  }));
   el.querySelectorAll<HTMLElement>('.item').forEach((it) => it.addEventListener('click', (e) => {
     const rem = (e.target as HTMLElement).dataset.rem;
     if (rem) { acoes.remover(Number(rem)); e.stopPropagation(); return; }

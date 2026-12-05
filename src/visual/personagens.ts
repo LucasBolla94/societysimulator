@@ -10,8 +10,33 @@ import type { Pessoa } from '../simulacao/entidades';
 import type { Mundo } from '../simulacao/mundo';
 import { emocaoDominante, COR_EMOCAO } from '../simulacao/emocoes';
 import { MATERIAIS, type Material } from '../simulacao/entidades';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { pintar } from './construcoesVisual';
 
-const COR_MATERIAL: Record<Material, number> = { madeira: 0x8a6440, pedra: 0x9c968e, palha: 0xd9b45a, barro: 0x9a6b45, couro: 0xa8784a };
+/** O que a pessoa está fazendo com as mãos: golpear (machado, picareta, martelo, enxada) ou abaixar (colher, catar). */
+function gestoTrabalho(p: Pessoa): 'golpe' | 'abaixar' | null {
+  if (p.estado !== 'construindo' && p.estado !== 'juntando') return null;
+  const t = p.tarefa;
+  if (!t || t.startsWith('levando') || t.startsWith('pegando') || t.startsWith('sem ')) return null;
+  if (t.indexOf('palha') >= 0 || t.indexOf('conchas') >= 0) return 'abaixar';
+  return 'golpe';
+}
+
+/** Formato de cada carga nas costas: feixe de toras, cesto de pedras, fardo de palha, saco de barro, couro enrolado. */
+function geometriasCarga(): Record<Material, THREE.BufferGeometry> {
+  const j = (l: THREE.BufferGeometry[]) => mergeGeometries(l)!;
+  return {
+    madeira: j([0, 1, 2].map((i) => pintar(new THREE.CylinderGeometry(0.08, 0.08, 0.75, 6).rotateZ(Math.PI / 2).translate((i - 1) * 0.04, (i === 1 ? 0.13 : 0), (i - 1) * 0.06), i === 1 ? 0xa57d52 : 0x8a6440))),
+    pedra: j([
+      pintar(new THREE.CylinderGeometry(0.2, 0.16, 0.3, 7), 0x7a5a32),
+      pintar(new THREE.DodecahedronGeometry(0.11, 0).translate(-0.06, 0.18, 0), 0x9c968e),
+      pintar(new THREE.DodecahedronGeometry(0.1, 0).translate(0.08, 0.17, 0.03), 0x7d776f),
+    ]),
+    palha: j([pintar(new THREE.CylinderGeometry(0.17, 0.17, 0.55, 8).rotateZ(Math.PI / 2), 0xd9b45a), pintar(new THREE.CylinderGeometry(0.175, 0.175, 0.05, 8).rotateZ(Math.PI / 2), 0xa8843a)]),
+    barro: j([pintar(new THREE.SphereGeometry(0.2, 7, 5).scale(1, 1.25, 0.8), 0x9a6b45), pintar(new THREE.CylinderGeometry(0.05, 0.08, 0.1, 5).translate(0, 0.27, 0), 0x6b4a2e)]),
+    couro: j([pintar(new THREE.CylinderGeometry(0.11, 0.11, 0.6, 7).rotateZ(Math.PI / 2), 0xa8784a)]),
+  };
+}
 
 export type ModoCor =
   | 'natural' | 'sexo' | 'idade' | 'fome' | 'estado' | 'emocao' | 'povo' | 'idioma'
@@ -21,7 +46,7 @@ const COR_ESTADO: Record<string, number> = {
   vagando: 0x9fb4c8, 'indo-comer': 0x7ed957, comendo: 0x3fae3f, cacando: 0xe08a2e, dormindo: 0x4b5fa8,
   socializando: 0xf2d43a, 'seguindo-mae': 0xd99be0, domesticando: 0x8d6e63, pastoreando: 0xa1887f,
   roubando: 0x111111, brigando: 0xff2020, consolando: 0xff9ec7, isolado: 0x5b7fd1, 'com-medo': 0x9b7fe0,
-  construindo: 0x1fb5c9, 'indo-casa': 0x6d4c41,
+  construindo: 0x1fb5c9, 'indo-casa': 0x6d4c41, juntando: 0x2e7d32, trocando: 0xff66cc,
 };
 
 const PELE = [new THREE.Color(0xf6dcc0), new THREE.Color(0xd9a77a), new THREE.Color(0xa86f45), new THREE.Color(0x5c3a24)];
@@ -100,8 +125,14 @@ export class Personagens {
     geoOlhos.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geoOlhos.computeVertexNormals();
     mk('olhos', geoOlhos, new THREE.MeshBasicMaterial({ color: 0x1a1a1a }));
-    // carga nas costas (materiais de construção)
-    mk('carga', new THREE.BoxGeometry(0.36, 0.42, 0.22), lambert(), at(0, 1.18, -0.26));
+    // carga nas costas: um formato para cada material
+    const cargas = geometriasCarga();
+    for (const k of MATERIAIS) mk(`carga_${k}`, cargas[k], new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), at(0, 1.2, -0.3));
+    // ferramenta na mão direita (cabo + cabeça), presa ao braço
+    mk('ferramenta', mergeGeometries([
+      pintar(new THREE.BoxGeometry(0.045, 0.045, 0.62).translate(0, -0.64, 0.24), 0x6b4a2e),
+      pintar(new THREE.BoxGeometry(0.08, 0.2, 0.1).translate(0, -0.64, 0.53), 0x8c8c92),
+    ])!, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     // sombra redonda no chão
     const sombra = new THREE.CircleGeometry(0.42, 12).rotateX(-Math.PI / 2).translate(0, 0.04, 0);
     mk('sombra', sombra, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
@@ -129,7 +160,9 @@ export class Personagens {
     // passos por segundo proporcionais à velocidade na tela (≈ 0,3 unidade por minuto do jogo)
     const velTela = 0.3 * minPorSeg;
     const freq = velTela > 14 ? 0 : Math.min(14, 2.6 * velTela + 0.5);
-    let iLongo = 0, iCarga = 0;
+    let iLongo = 0, iFerr = 0;
+    const iCarga: Record<Material, number> = { madeira: 0, pedra: 0, palha: 0, barro: 0, couro: 0 };
+    const animar = minPorSeg > 0 && freq > 0;
 
     for (let i = 0; i < n; i++) {
       const p = m.pessoas[i];
@@ -140,12 +173,18 @@ export class Personagens {
       const andando = (p.x - p.px) ** 2 + (p.z - p.pz) ** 2 > 0.0004;
       const dormindo = p.estado === 'dormindo';
 
+      // trabalhando parado: golpeando (machado, picareta, martelo) ou abaixado (colhendo, catando)
+      const gesto = !andando && !dormindo ? gestoTrabalho(p) : null;
+      const faseT = animar ? tempo * 5.5 + p.id * 0.7 : 0;
+      const golpe = gesto === 'golpe' ? Math.pow(0.5 + 0.5 * Math.sin(faseT), 2) : 0; // 1 = braços no alto
+      const inclinar = gesto === 'abaixar' ? 0.55 + Math.sin(faseT * 0.6) * 0.06 : gesto === 'golpe' ? 0.22 * (1 - golpe) : 0;
+
       // ---- matriz base: posição, direção, tamanho (deitado se dormindo) ----
       if (dormindo) {
         this.e.set(-Math.PI / 2, Math.PI / 2 - p.direcao, 0, 'YXZ');
         this.v.set(x, y + 0.22 * esc, z);
       } else {
-        this.e.set(0, Math.PI / 2 - p.direcao, 0);
+        this.e.set(inclinar, Math.PI / 2 - p.direcao, 0, 'YXZ');
         this.v.set(x, y, z);
       }
       // dormindo dentro de casa: não aparece
@@ -160,6 +199,8 @@ export class Personagens {
       if (p.estado === 'brigando' && !andando) { bracoA = -1.4 + Math.sin(faseLenta * 3) * 0.6; bracoAberto = 0.25; }
       if (p.fala && !andando && !dormindo) { bracoA = -0.3 + Math.sin(faseLenta) * 0.25; }
       if (p.estado === 'com-medo') bracoAberto = 0.35;
+      if (gesto === 'golpe') { bracoA = -0.5 - golpe * 2.1; bracoAberto = 0.04; }
+      if (gesto === 'abaixar') { bracoA = -0.75 + Math.sin(faseT * 1.3) * 0.3; bracoAberto = 0.12; }
 
       const setLocal = (nome: string, idx: number) => P[nome].mesh.setMatrixAt(idx, this.tmp.multiplyMatrices(this.base, P[nome].local));
       const setMovel = (nome: string, px: number, py: number, rx: number, rz: number) => {
@@ -173,6 +214,11 @@ export class Personagens {
       setMovel('bracoD', 0.33, 1.4, p.estado === 'brigando' ? -bracoA : -bracoA, bracoAberto);
       setMovel('maoE', -0.33, 1.4, bracoA, -bracoAberto);
       setMovel('maoD', 0.33, 1.4, p.estado === 'brigando' ? -bracoA : -bracoA, bracoAberto);
+      if (gesto === 'golpe' && !p.emCasa) {
+        // a ferramenta segue o braço direito
+        this.loc.compose(this.v.set(0.33, 1.4, 0), this.q.setFromEuler(this.e.set(-bracoA, 0, bracoAberto)), this.s.set(1, 1, 1));
+        P.ferramenta.mesh.setMatrixAt(iFerr++, this.tmp.multiplyMatrices(this.base, this.loc));
+      }
       setLocal('cabeca', i);
       setLocal('cabelo', i);
       setLocal('olhos', i);
@@ -183,8 +229,11 @@ export class Personagens {
         let maior: Material | null = null, q = 0.5;
         for (const k of MATERIAIS) if (p.carga[k] > q) { q = p.carga[k]; maior = k; }
         if (maior) {
-          P.carga.mesh.setMatrixAt(iCarga, this.tmp.multiplyMatrices(this.base, P.carga.local));
-          P.carga.mesh.setColorAt(iCarga++, this.c2.set(COR_MATERIAL[maior]));
+          // quanto mais carrega, maior o volume nas costas
+          const tam = 0.6 + Math.min(1, q / 8) * 0.55;
+          const parte = P[`carga_${maior}`];
+          this.loc.copy(parte.local).scale(this.s.set(tam, tam, tam));
+          parte.mesh.setMatrixAt(iCarga[maior]++, this.tmp.multiplyMatrices(this.base, this.loc));
         }
       }
       if (p.sexo === 'F' && idade > 4 && !p.emCasa) { P.cabeloLongo.mesh.setMatrixAt(iLongo, this.tmp.multiplyMatrices(this.base, P.cabeloLongo.local)); P.cabeloLongo.mesh.setColorAt(iLongo++, this.corCabelo(p, idade)); }
@@ -206,7 +255,7 @@ export class Personagens {
     }
     for (const nome in P) {
       const mesh = P[nome].mesh;
-      mesh.count = nome === 'cabeloLongo' ? iLongo : nome === 'carga' ? iCarga : n;
+      mesh.count = nome === 'cabeloLongo' ? iLongo : nome === 'ferramenta' ? iFerr : nome.startsWith('carga_') ? iCarga[nome.slice(6) as Material] : n;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }

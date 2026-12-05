@@ -56,7 +56,7 @@ function fichaTexto(m: Mundo, p: Pessoa): string {
   const inimigos = amigos.filter(([, v]) => v < -20).slice(-3).map(([oid, v]) => `${m.nomeDe(oid)} (${Math.round(v)})`).join(', ') || 'nenhum';
   const idiomas = Object.entries(p.fluencia).filter(([, v]) => v > 20).map(([k, v]) => `${m.idiomas.get(Number(k))?.nome ?? '?'} ${Math.round(v)}%`).join(', ');
   return [
-    `### ${p.nome} (${p.sexo === 'M' ? 'homem' : 'mulher'}, ${idade} anos, geração ${p.geracao})`,
+    `### ${p.nome} ${p.sobrenome ?? ""} (família ${p.sobrenome ?? "?"}, povo ${p.grupoId}, ${p.sexo === 'M' ? 'homem' : 'mulher'}, ${idade} anos, geração ${p.geracao})`,
     `- Personalidade: ${descreverPersonalidade(p)}. ${pers}`,
     `- Emoções agora: ${emo}`,
     `- Família: mãe ${m.nomeDe(p.maeId)}, pai ${m.nomeDe(p.paiId)}, parceiro(a) ${p.parceiroId ? m.nomeDe(p.parceiroId) : 'nenhum(a)'}, ${p.filhos} filho(s)`,
@@ -82,7 +82,7 @@ export function exportarHistorias(m: Mundo, ids: number[]): { texto: string; jso
   for (const id of ids) {
     const p = m.porId.get(id);
     if (p) t.push(fichaTexto(m, p));
-    else { const r = m.registro.get(id); if (r) t.push(`### ${r.nome} (falecido(a) em ${m.textoData(r.morte)}, ${textoCausa(r.causa)})`); }
+    else { const r = m.registro.get(id); if (r) t.push(`### ${r.nome} ${r.sobrenome ?? ""} (falecido(a) em ${m.textoData(r.morte)}, ${textoCausa(r.causa)})`); }
     t.push('');
   }
   t.push('## Linha do tempo');

@@ -20,7 +20,9 @@ export type EstadoPessoa =
   | 'isolado'
   | 'com-medo'
   | 'construindo'
-  | 'indo-casa';
+  | 'indo-casa'
+  | 'juntando' // juntando material ou conchas para guardar em casa
+  | 'trocando'; // indo negociar com alguém
 
 // ------------------------------------------------------------
 // MATERIAIS E CONSTRUÇÕES
@@ -32,7 +34,10 @@ export const EMOJI_MATERIAL: Record<Material, string> = { madeira: '🪵', pedra
 export type Materiais = Record<Material, number>;
 export function materiaisVazios(): Materiais { return { madeira: 0, pedra: 0, palha: 0, barro: 0, couro: 0 }; }
 
-export type TipoConstrucao = 'tenda' | 'cabana' | 'casa_barro' | 'casa_pedra' | 'fogueira' | 'deposito' | 'celeiro';
+export type TipoConstrucao = 'tenda' | 'cabana' | 'casa_barro' | 'casa_pedra' | 'fogueira' | 'deposito' | 'celeiro' | 'ampliacao';
+
+/** Bens que podem ser trocados: os materiais e a comida. */
+export type Bem = Material | 'comida';
 
 export interface Construcao {
   id: number;
@@ -50,8 +55,12 @@ export interface Construcao {
   concluidaEm: number;
   ultimoTrabalho: number;
   estoque: number; // comida guardada
-  substitui: number; // id da construção que esta vai substituir (melhoria da casa)
+  substitui: number; // id da construção que esta vai substituir (melhoria) ou ampliar (ampliação)
   abandonada: boolean;
+  quartos: number; // ampliações feitas (cada uma = mais gente cabe)
+  guardado: Materiais; // materiais guardados na casa (sobras, estoque para o futuro, para trocar)
+  req?: Partial<Materiais>; // materiais pedidos (só ampliação: depende do tamanho da casa)
+  reqTrabalho?: number;
 }
 
 export interface Memoria {
@@ -80,6 +89,7 @@ export interface Fala {
 export interface Pessoa {
   id: number;
   nome: string;
+  sobrenome: string; // nome da família (filhos herdam do pai, ou da mãe se não houver pai)
   sexo: 'M' | 'F';
   nascimento: number;
   geracao: number;
@@ -123,6 +133,8 @@ export interface Pessoa {
   conhece: Set<string>;
   comida: number;
   carga: Materiais; // materiais que está carregando
+  conchas: number; // dinheiro (depois que alguém inventa a moeda)
+  troca: { comId: number; bem: Bem; qtd: number } | null; // negócio em andamento
   larId: number; // casa onde mora (0 = sem casa)
   obraId: number; // obra em que está trabalhando (0 = nenhuma)
   tarefa: string; // o que está fazendo na obra (para mostrar na ficha)
@@ -187,6 +199,7 @@ export interface Rebanho {
 export interface RegistroPessoa {
   id: number;
   nome: string;
+  sobrenome?: string;
   sexo: 'M' | 'F';
   nascimento: number;
   morte: number; // -1 = viva
@@ -212,4 +225,5 @@ export const NOME_ESTADO: Record<EstadoPessoa, string> = {
   pastoreando: 'Cuidando do rebanho', roubando: 'Roubando!', brigando: 'Brigando!', consolando: 'Consolando alguém',
   isolado: 'Triste, sozinho(a)', 'com-medo': 'Com medo, procurando o grupo',
   construindo: 'Trabalhando numa obra', 'indo-casa': 'Indo para casa',
+  juntando: 'Juntando coisas para guardar', trocando: 'Indo negociar',
 };

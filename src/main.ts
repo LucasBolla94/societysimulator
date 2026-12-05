@@ -101,11 +101,12 @@ function montarVelocidades(lista: number[]): void {
   listaVel = [...lista].sort((a, b) => a - b);
   const caixa = $('velocidades');
   caixa.innerHTML = '';
-  for (const v of [0.25, 1, 5, 25, 100].filter((v) => listaVel.includes(v))) {
+  for (const v of [0.25, ...VEL_TECLAS].filter((v) => listaVel.includes(v))) {
     const b = document.createElement('button');
     b.textContent = `${v}x`;
     b.dataset.v = String(v);
-    b.dataset.dica = v < 1 ? 'Câmera lenta' : v === 1 ? 'Velocidade normal' : `${v} vezes mais rápido`;
+    const tecla = VEL_TECLAS.indexOf(v) + 1;
+    b.dataset.dica = (v < 1 ? 'Câmera lenta (tecla −)' : v === 1 ? 'Velocidade normal' : `${v} vezes mais rápido`) + (tecla ? ` · tecla ${tecla}` : '');
     b.addEventListener('click', () => definirVelocidade(v));
     caixa.appendChild(b);
   }
@@ -235,6 +236,31 @@ cena.renderer.domElement.addEventListener('pointerup', (e) => {
 // botão clicado perde o foco (senão a barra de espaço "clica" nele de novo)
 document.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (b) b.blur(); });
 
+// ---------------- câmera pelo teclado (W A S D / setas) ----------------
+const TECLAS_CAMERA = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+const teclasApertadas = new Set<string>();
+window.addEventListener('keyup', (e) => teclasApertadas.delete(e.code));
+window.addEventListener('blur', () => teclasApertadas.clear());
+function moverCameraTeclado(dt: number): void {
+  if (!teclasApertadas.size || !mundo) return;
+  const k = (a: string, b: string) => (teclasApertadas.has(a) || teclasApertadas.has(b) ? 1 : 0);
+  const frente = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown');
+  const lado = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft');
+  if (!frente && !lado) return;
+  const cam = cena.camera.position, alvo = cena.controles.target;
+  // direção para onde a câmera olha, deitada no chão
+  let fx = alvo.x - cam.x, fz = alvo.z - cam.z;
+  const n = Math.hypot(fx, fz) || 1;
+  fx /= n; fz /= n;
+  const rapidez = Math.max(12, cam.distanceTo(alvo) * 1.1) * dt; // mais longe = anda mais rápido
+  const dx = (fx * frente - fz * lado) * rapidez, dz = (fz * frente + fx * lado) * rapidez;
+  const T = mundo.cfg.tamanhoMapa * 0.6;
+  const nx = Math.max(-T, Math.min(T, alvo.x + dx)), nz = Math.max(-T, Math.min(T, alvo.z + dz));
+  cena.seguir = false;
+  cena.focar(nx, nz);
+}
+const VEL_TECLAS = [1, 5, 25, 100, 500];
+
 window.addEventListener('keydown', (e) => {
   const tag = (e.target as HTMLElement).tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || !mundo) return;
@@ -247,10 +273,12 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === '?' || e.code === 'F1') { abrirAjuda($('telaAjuda').classList.contains('escondido')); e.preventDefault(); }
   else if (e.key === '+' || e.code === 'Equal' || e.code === 'NumpadAdd') mudarVelocidade(1);
   else if (e.key === '-' || e.code === 'Minus' || e.code === 'NumpadSubtract') mudarVelocidade(-1);
-  else if (e.code === 'Digit1') escolherFerramenta('inspecionar');
-  else if (e.code === 'Digit2') escolherFerramenta('meteoro');
-  else if (e.code === 'Digit3') escolherFerramenta('comida');
-  else if (e.code === 'Digit4') escolherFerramenta('emocao');
+  else if (/^(Digit|Numpad)[1-5]$/.test(e.code)) definirVelocidade(VEL_TECLAS[Number(e.code.slice(-1)) - 1]);
+  else if (e.code === 'Digit6') escolherFerramenta('inspecionar');
+  else if (e.code === 'Digit7') escolherFerramenta('meteoro');
+  else if (e.code === 'Digit8') escolherFerramenta('comida');
+  else if (e.code === 'Digit9') escolherFerramenta('emocao');
+  else if (TECLAS_CAMERA.has(e.code)) teclasApertadas.add(e.code);
 });
 
 // ---------------- seleção / ficha / acompanhados ----------------
@@ -289,7 +317,7 @@ function atualizarLegenda(): void {
   else if (m === 'idade') l.innerHTML = c('hsl(216,75%,50%)', 'Criança') + c('hsl(108,75%,50%)', 'Adulto') + c('hsl(0,75%,50%)', 'Idoso');
   else if (m === 'fome') l.innerHTML = c('hsl(119,85%,50%)', 'Satisfeito') + c('hsl(0,85%,50%)', 'Faminto');
   else if (m === 'emocao') l.innerHTML = EMOCOES.map((k: NomeEmocao) => c(COR_EMOCAO[k], `${EMOJI[k]} ${NOME_EMOCAO[k]}`)).join('');
-  else if (m === 'estado') l.innerHTML = c('#9fb4c8', 'Passeando') + c('#3fae3f', 'Comendo') + c('#e08a2e', 'Caçando') + c('#8d6e63', 'Domesticando') + c('#4b5fa8', 'Dormindo') + c('#1fb5c9', 'Construindo') + c('#f2d43a', 'Conversando') + c('#111111', 'Roubando') + c('#ff2020', 'Brigando') + c('#9b7fe0', 'Com medo');
+  else if (m === 'estado') l.innerHTML = c('#9fb4c8', 'Passeando') + c('#3fae3f', 'Comendo') + c('#e08a2e', 'Caçando') + c('#8d6e63', 'Domesticando') + c('#4b5fa8', 'Dormindo') + c('#1fb5c9', 'Construindo') + c('#2e7d32', 'Juntando') + c('#ff66cc', 'Negociando') + c('#f2d43a', 'Conversando') + c('#111111', 'Roubando') + c('#ff2020', 'Brigando') + c('#9b7fe0', 'Com medo');
   else l.innerHTML = c('hsl(238,80%,50%)', 'Baixo') + c('hsl(119,80%,50%)', 'Médio') + c('hsl(0,80%,50%)', 'Alto');
 }
 
@@ -348,6 +376,7 @@ function quadro(agora: number): void {
   }
 
   const alpha = avancando || pausado || pausaAviso ? 1 : Math.min(1, acumulado / MINUTOS_POR_TICK);
+  moverCameraTeclado(dt);
   cena.desenhar(alpha, agora, pausado || pausaAviso || avancando ? 0 : (MINUTOS_POR_DIA / m.cfg.segundosPorDia) * velocidade);
 
   if (gravador.gravando) {

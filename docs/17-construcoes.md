@@ -8,16 +8,19 @@
 5. **Trabalhar:** com o material entregue, cada hora de trabalho avança a obra. O andaime sobe junto.
 6. **Pronto:** o canteiro vira a construção. A família se muda e passa a dormir lá dentro, o que dá mais energia e menos medo. Quem tem comida sobrando guarda no estoque da casa.
 7. **Melhorar:** com o tempo e a técnica certa, a família troca a cabana por uma casa de barro e depois por uma de pedra.
-8. **Abandono:** casa vazia vira ruína (cinza) e desaba depois de 2 anos. Obra parada por muito tempo é abandonada.
+8. **Ampliar:** cada casa tem um limite de moradores. Quando a família não cabe mais, alguém começa uma **ampliação**: um quarto novo encostado na casa, que custa ~45% dos materiais dela e dá lugar para +2 pessoas. Os de casa ajudam (adolescentes também). Sem poder ampliar mais, a família troca por uma casa melhor. Casa apertada: dorme-se mal, com raiva e tristeza.
+9. **Guardar:** sobras e materiais juntados ficam guardados em casa e são usados primeiro na próxima obra (ou trocados — ver [18-economia.md](18-economia.md)).
+10. **Abandono:** casa vazia vira ruína (cinza) e desaba depois de 2 anos. Obra parada por muito tempo é abandonada.
 
 ## O que existe agora (Era da Pedra)
 
 | | Construção | Materiais | Trabalho | Precisa saber | Para quê |
 |---|---|---|---|---|---|
-| ⛺ | Tenda de couro | 4 madeira, 4 couro | 16 h | — | casa rápida de caçador (até 4 pessoas) |
-| 🛖 | Cabana de palha | 10 madeira, 14 palha | 60 h | — | primeira casa da família (até 6) |
-| 🏠 | Casa de barro | 12 madeira, 10 palha, 24 barro | 200 h | adobe | casa firme (até 8) |
-| 🏡 | Casa de pedra | 14 madeira, 36 pedra, 6 palha, 8 barro | 400 h | alvenaria | casa durável (até 10) |
+| ⛺ | Tenda de couro | 4 madeira, 4 couro | 16 h | — | casa rápida de caçador (2 pessoas, não amplia) |
+| 🛖 | Cabana de palha | 10 madeira, 14 palha | 60 h | — | primeira casa da família (3; +1 ampliação → 5) |
+| 🏠 | Casa de barro | 12 madeira, 10 palha, 24 barro | 200 h | adobe | casa firme (4; +2 ampliações → 8) |
+| 🏡 | Casa de pedra | 14 madeira, 36 pedra, 6 palha, 8 barro | 400 h | alvenaria | casa durável (5; +3 ampliações → 11) |
+| 🧱 | Ampliação | ~45% dos materiais da casa | 40% do trabalho | o mesmo da casa | +2 pessoas |
 | 🔥 | Fogueira do grupo | 4 madeira, 6 pedra | 6 h | — | o grupo se reúne à noite e conversa |
 | 📦 | Depósito de comida | 10 madeira, 6 palha | 30 h | — | guarda 40 de comida da família |
 | 🏚️ | Celeiro do grupo | 28 madeira, 16 palha, 10 pedra, 10 barro | 300 h | adobe | guarda 250 de comida para todos |

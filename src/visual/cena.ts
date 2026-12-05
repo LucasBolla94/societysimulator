@@ -63,6 +63,7 @@ export class Cena {
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    this.renderer.localClippingEnabled = true; // obras "subindo" (corte por um plano)
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.5, 6000);
     this.controles = new MapControls(this.camera, canvas);

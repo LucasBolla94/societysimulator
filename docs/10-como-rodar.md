@@ -27,14 +27,14 @@ npm run lab -- --anos 50
 ## Controles
 | Ação | Como |
 |---|---|
-| Mover a câmera | arrastar com o botão esquerdo |
+| Mover a câmera | **W A S D** (ou setas) · arrastar com o botão esquerdo |
 | Girar | arrastar com o botão direito |
 | Zoom | rodinha do mouse |
-| Pausar | barra de espaço ou ⏸ |
-| Velocidade | **🐢 −** / **+ 🐇** no topo (ou teclas **−** e **+**) passam por 0.1x … 500x; atalhos 0.25x, 1x, 5x, 25x, 100x |
+| Pausar / continuar | barra de **espaço** ou ⏸ |
+| Velocidade | teclas **1** (1x) **2** (5x) **3** (25x) **4** (100x) **5** (500x); **🐢 −** / **+ 🐇** (ou **−** e **+**) passam por todas, inclusive a câmera lenta 0.1x–0.5x |
 | Menu (novo mundo, salvar, carregar, exportar, ajuda) | **☰ Menu** ou tecla **M** |
 | Ajuda e atalhos | tecla **?** |
-| Ferramentas | teclas **1** (ver) **2** (meteoro) **3** (comida) **4** (emoção); **Esc** volta para ver |
+| Ferramentas | teclas **6** (ver) **7** (meteoro) **8** (comida) **9** (emoção); **Esc** volta para ver |
 | Ir para um lugar | clicar ou arrastar no **🗺️ mini-mapa** |
 | Ir até um acontecimento | clicar num ponto da **linha do tempo** (embaixo) ou numa linha da **📜 História** |
 | Esconder um painel | botão **◀ / ▶** do lado dele; clicar no título de uma caixa fecha só ela |

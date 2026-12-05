@@ -17,6 +17,7 @@ Cada decisão importante do projeto, numerada. **Nunca apague uma decisão**: se
 | 0011 | [Experimentos de psicologia, cidades aleatórias por época, narração do Lucas](0011-psicologia-cidades-epocas.md) | ✅ |
 | 0012 | [Versão 0.2: foco no simulador](0012-versao-0-2.md) | ✅ |
 | 0013 | [Versão 0.3: tempo, construções e interface](0013-versao-0-3.md) | ✅ |
+| 0014 | [Versão 0.4: teclado, casas com limite, famílias e economia](0014-versao-0-4.md) | ✅ |
 
 ## Modelo para uma nova decisão
 

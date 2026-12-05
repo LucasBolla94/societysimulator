@@ -14,7 +14,7 @@
       <div class="cartao-config">
         <div class="topo-config">
           <div>
-            <h1>🌍 Society Simulator <span class="versao">v0.3</span></h1>
+            <h1>🌍 Society Simulator <span class="versao">v0.4</span></h1>
             <p class="sub">Configure o mundo, aperte play e observe uma sociedade nascer.</p>
           </div>
           <label class="botao-arquivo" data-dica="Abre um arquivo .json que você salvou antes">📂 Carregar mundo salvo<input id="arquivoMundo" type="file" accept=".json" /></label>
@@ -204,12 +204,18 @@
           <div class="titulo-caixa"><span>🏠 Construções</span><span class="seta">▾</span></div>
           <div class="corpo"><div id="numerosConstrucoes"></div></div>
         </div>
+        <div class="caixa" data-caixa="economia">
+          <div class="titulo-caixa"><span>💰 Economia</span><span class="seta">▾</span></div>
+          <div class="corpo"><div id="numerosEconomia"></div></div>
+        </div>
         <div class="caixa" data-caixa="grafico">
           <div class="titulo-caixa"><span>📈 Gráfico</span><span class="seta">▾</span></div>
           <div class="corpo">
             <select id="selGrafico">
               <option value="populacao">População</option>
               <option value="construcoes">Casas e obras</option>
+              <option value="economia">Trocas e dinheiro</option>
+              <option value="precos">Preços (em comida)</option>
               <option value="emocoes">Emoções (média)</option>
               <option value="animais">Vacas e ovelhas</option>
               <option value="conflitos">Roubos e brigas</option>
@@ -251,10 +257,10 @@
     <!-- ============ FERRAMENTAS ============ -->
     <footer id="ferramentas" class="escondido">
       <div class="grupo-ferr">
-        <button data-ferramenta="inspecionar" class="ativo" data-dica="Clique numa pessoa para ver a ficha (1)">🔍<span class="rotulo"> Ver</span></button>
-        <button data-ferramenta="meteoro" data-dica="Clique no mapa: um meteoro cai ali (2)">☄️<span class="rotulo"> Meteoro</span></button>
-        <button data-ferramenta="comida" data-dica="Clique no mapa: chove comida ali (3)">🍎<span class="rotulo"> Comida</span></button>
-        <button data-ferramenta="emocao" data-dica="Clique no mapa: espalha uma emoção (4)">✨<span class="rotulo"> Emoção</span></button>
+        <button data-ferramenta="inspecionar" class="ativo" data-dica="Clique numa pessoa para ver a ficha (6)">🔍<span class="rotulo"> Ver</span></button>
+        <button data-ferramenta="meteoro" data-dica="Clique no mapa: um meteoro cai ali (7)">☄️<span class="rotulo"> Meteoro</span></button>
+        <button data-ferramenta="comida" data-dica="Clique no mapa: chove comida ali (8)">🍎<span class="rotulo"> Comida</span></button>
+        <button data-ferramenta="emocao" data-dica="Clique no mapa: espalha uma emoção (9)">✨<span class="rotulo"> Emoção</span></button>
         <select id="selEmocaoPoder" data-dica="Qual emoção a onda espalha">
           <option value="felicidade">😊 felicidade</option><option value="raiva">😠 raiva</option><option value="medo">😨 medo</option>
           <option value="tristeza">😢 tristeza</option><option value="curiosidade">🤔 curiosidade</option><option value="amor">❤️ amor</option>
@@ -314,9 +320,9 @@
         <div class="duas-colunas">
           <section>
             <h3>Câmera</h3>
-            <p>🖱️ <b>Arrastar com botão esquerdo</b>: andar pelo mapa<br />🖱️ <b>Botão direito</b>: girar<br />🖱️ <b>Rodinha</b>: zoom<br />🗺️ <b>Clique no mini-mapa</b>: ir até o lugar</p>
+            <p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> (ou setas): andar pelo mapa<br />🖱️ <b>Arrastar com botão esquerdo</b>: andar pelo mapa<br />🖱️ <b>Botão direito</b>: girar<br />🖱️ <b>Rodinha</b>: zoom<br />🗺️ <b>Clique no mini-mapa</b>: ir até o lugar</p>
             <h3>Teclado</h3>
-            <p><kbd>Espaço</kbd> pausa / continua<br /><kbd>+</kbd> / <kbd>−</kbd> mais rápido / mais devagar<br /><kbd>H</kbd> esconde tudo (modo gravação)<br /><kbd>F</kbd> câmera segue a pessoa selecionada<br /><kbd>1</kbd>–<kbd>4</kbd> ferramentas<br /><kbd>M</kbd> menu · <kbd>?</kbd> esta ajuda · <kbd>Esc</kbd> fecha</p>
+            <p><kbd>Espaço</kbd> pausa / continua<br /><kbd>1</kbd> 1x · <kbd>2</kbd> 5x · <kbd>3</kbd> 25x · <kbd>4</kbd> 100x · <kbd>5</kbd> 500x<br /><kbd>+</kbd> / <kbd>−</kbd> mais rápido / mais devagar (câmera lenta)<br /><kbd>H</kbd> esconde tudo (modo gravação)<br /><kbd>F</kbd> câmera segue a pessoa selecionada<br /><kbd>6</kbd>–<kbd>9</kbd> ferramentas<br /><kbd>M</kbd> menu · <kbd>?</kbd> esta ajuda · <kbd>Esc</kbd> fecha</p>
           </section>
           <section>
             <h3>Tempo</h3>

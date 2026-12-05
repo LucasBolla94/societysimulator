@@ -4,10 +4,11 @@
 // ============================================================
 
 import type { Config } from './config';
-import type { Animal, Pessoa } from './entidades';
+import { materiaisVazios, type Animal, type Construcao, type Pessoa } from './entidades';
+import { novaEconomia } from './economia';
 import { Mundo } from './mundo';
 
-const VERSAO = 3;
+const VERSAO = 4;
 
 export function salvarMundo(m: Mundo): string {
   const pessoas = m.pessoas.map((p) => ({
@@ -30,6 +31,7 @@ export function salvarMundo(m: Mundo): string {
     arbustoQueimadoAte: Array.from(m.arbustoQueimadoAte),
     pasto: Array.from(m.pasto),
     construcoes: [...m.construcoes.values()],
+    economia: m.economia,
     arvoreMadeira: Array.from(m.recursos.arvoreMadeira),
     pedraQtd: Array.from(m.recursos.pedraQtd),
     historico: m.historico,
@@ -45,7 +47,7 @@ export function salvarMundo(m: Mundo): string {
 
 export function carregarMundo(texto: string): Mundo {
   const d = JSON.parse(texto);
-  if (!d.versao || d.versao !== VERSAO) throw new Error('Este arquivo é de outra versão do jogo (as regras mudaram). Comece um mundo novo.');
+  if (!d.versao || d.versao < 3 || d.versao > VERSAO) throw new Error('Este arquivo é de outra versão do jogo (as regras mudaram). Comece um mundo novo.');
   const m = new Mundo(d.cfg as Config, false);
   m.rng.estado = d.rng;
   m.minuto = d.minuto; m.tick = d.tick; m.proximoId = d.proximoId;
@@ -57,6 +59,9 @@ export function carregarMundo(texto: string): Mundo {
     alvoAnimal: animalPorId.get(p.alvoAnimal) ?? null,
     relacoes: new Map(p.relacoes),
     conhece: new Set(p.conhece),
+    sobrenome: p.sobrenome ?? '',
+    conchas: p.conchas ?? 0,
+    troca: p.troca ?? null,
   }));
   m.porId = new Map(m.pessoas.map((p) => [p.id, p]));
   m.registro = new Map(d.registro.map((r: { id: number }) => [r.id, r]));
@@ -64,7 +69,8 @@ export function carregarMundo(texto: string): Mundo {
   m.arbustoFrutos.set(d.arbustoFrutos);
   m.arbustoQueimadoAte.set(d.arbustoQueimadoAte);
   m.pasto.set(d.pasto);
-  m.construcoes = new Map((d.construcoes ?? []).map((o: { id: number }) => [o.id, o]));
+  m.construcoes = new Map((d.construcoes ?? []).map((o: Construcao) => [o.id, { ...o, quartos: o.quartos ?? 0, guardado: o.guardado ?? materiaisVazios() }]));
+  if (d.economia) m.economia = { ...novaEconomia(), ...d.economia };
   if (d.arvoreMadeira) m.recursos.arvoreMadeira.set(d.arvoreMadeira);
   if (d.pedraQtd) m.recursos.pedraQtd.set(d.pedraQtd);
   m.historico = d.historico;

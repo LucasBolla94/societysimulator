@@ -66,6 +66,10 @@ export interface Config {
   pedraPorPedreira: number;
   barreiros: number;
   velocidadeConstrucao: number; // 1 = normal
+
+  // ---------- Economia ----------
+  conchasPorDia: number; // conchas novas que aparecem nas praias por dia
+  trocasParaMoeda: number; // quantas trocas precisam acontecer antes de alguém pensar em dinheiro
   facilidadeDescobertas: number; // 1 = normal (adobe, alvenaria…)
 
   // ---------- Emoções ----------
@@ -158,6 +162,8 @@ export const CONFIG_PADRAO: Config = {
   barreiros: 80,
   velocidadeConstrucao: 1,
   facilidadeDescobertas: 1,
+  conchasPorDia: 2,
+  trocasParaMoeda: 80,
 
   meiaVidaEmocoes: { ...MEIA_VIDA_PADRAO },
   contagioEmocional: 0.12,

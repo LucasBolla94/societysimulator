@@ -142,8 +142,9 @@ export class Rotulos {
       // nome (+ ⭐) de quem está selecionado ou acompanhado
       if (this.mostrarNomes && importante && nn < 40) {
         const it = this.pegar(this.poolNomes, nn++, 12);
-        const chave = p.nome + m.acompanhados.has(p.id);
-        if (it.chave !== chave) { it.chave = chave; (it.sprite.material as THREE.SpriteMaterial).map = this.texturaNome(p.nome, m.acompanhados.has(p.id)); it.sprite.material.needsUpdate = true; }
+        const nomeCompleto = p.sobrenome ? `${p.nome} ${p.sobrenome}` : p.nome;
+        const chave = nomeCompleto + m.acompanhados.has(p.id);
+        if (it.chave !== chave) { it.chave = chave; (it.sprite.material as THREE.SpriteMaterial).map = this.texturaNome(nomeCompleto, m.acompanhados.has(p.id)); it.sprite.material.needsUpdate = true; }
         it.sprite.position.set(x, y + alt + 0.4 * k, z);
         it.sprite.scale.set(3.2 * k, 0.48 * k, 1);
       }
