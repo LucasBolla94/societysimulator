@@ -87,6 +87,24 @@ export interface Config {
   mudancaIdiomaPorAno: number; // fração das palavras que muda por ano
   idiomasEraModerna: 'reais' | 'inventados';
 
+  // ---------- Cidade (modo Era Moderna) — ver docs/19-cidades.md ----------
+  nomeCidade: string; // vazio = sorteia um nome
+  quadras: number; // quarteirões por lado (0 = automático pela população)
+  idiomaCidade: 'pt' | 'en' | 'es' | 'fr'; // idioma principal (com idiomas reais)
+  imigrantes: number; // 0–0.7: parte da população que veio de fora e fala outro idioma
+  religioes: { catolica: number; evangelica: number; budista: number; nenhuma: number }; // proporções
+  salarioMinimo: number; // R$ por mês
+  precoComida: number; // R$ por refeição feita em casa
+  aluguelMedio: number; // R$ por mês
+  impostoInicial: number; // 0–0.5 (parte do salário e das vendas que vai para a prefeitura)
+  desempregoInicial: number; // 0–0.6
+  familiasComCarro: number; // 0–1
+  anosEntreEleicoes: number;
+  chanceIncendio: number; // 1 = normal
+  chanceDoenca: number; // 1 = normal
+  permitirCorrupcao: boolean;
+  permitirProtestos: boolean;
+
   // ---------- Acompanhamento de personagens ----------
   pausarNosAvisos: boolean;
   segundosPausaAviso: number;
@@ -177,6 +195,23 @@ export const CONFIG_PADRAO: Config = {
   mudancaIdiomaPorAno: 0.02,
   idiomasEraModerna: 'inventados',
 
+  nomeCidade: '',
+  quadras: 0,
+  idiomaCidade: 'pt',
+  imigrantes: 0.08,
+  religioes: { catolica: 0.5, evangelica: 0.3, budista: 0.03, nenhuma: 0.17 },
+  salarioMinimo: 1500,
+  precoComida: 12,
+  aluguelMedio: 900,
+  impostoInicial: 0.15,
+  desempregoInicial: 0.08,
+  familiasComCarro: 0.45,
+  anosEntreEleicoes: 4,
+  chanceIncendio: 1,
+  chanceDoenca: 1,
+  permitirCorrupcao: true,
+  permitirProtestos: true,
+
   pausarNosAvisos: true,
   segundosPausaAviso: 30,
   acompanharFilhos: true,
@@ -236,6 +271,17 @@ export const PRESETS: Record<string, { nome: string; descricao: string; mudancas
     mudancas: { populacaoInicial: 20000, tamanhoMapa: 2000, arbustos: 60000, vacasIniciais: 2500, ovelhasIniciais: 4000, rebanhosIniciais: 200, animaisMax: 40000, gruposIniciais: 40, arvores: 15000, pedreiras: 700, barreiros: 600 },
   },
 };
+
+// ---------- presets do modo Cidade (Era Moderna) ----------
+const CIDADE: Partial<Config> = { modo: 'era-moderna', populacaoInicial: 1200, segundosPorDia: 480, idiomasEraModerna: 'reais', gruposIniciais: 1 };
+Object.assign(PRESETS, {
+  cidade: { nome: '🏙️ Cidade de hoje', descricao: 'Cidade moderna com 1.200 pessoas: trabalho, escola, comércio, polícia, eleições', mudancas: { ...CIDADE } },
+  cidade_pequena: { nome: '🏘️ Cidade pequena', descricao: '400 pessoas: todo mundo se conhece', mudancas: { ...CIDADE, populacaoInicial: 400 } },
+  cidade_grande: { nome: '🌆 Cidade grande (PC forte)', descricao: '4.000 pessoas, muitos prédios', mudancas: { ...CIDADE, populacaoInicial: 4000 } },
+  cidade_imigrantes: { nome: '🌍 Cidade de imigrantes', descricao: '45% vieram de fora e falam inglês, espanhol ou francês', mudancas: { ...CIDADE, imigrantes: 0.45 } },
+  cidade_crise: { nome: '📉 Cidade em crise', descricao: 'Desemprego de 25%, salários baixos, comida cara', mudancas: { ...CIDADE, desempregoInicial: 0.25, salarioMinimo: 1100, precoComida: 18, aluguelMedio: 1100 } },
+  cidade_tensa: { nome: '⚠️ Cidade tensa', descricao: 'Pouca amabilidade, muita instabilidade: crimes, brigas e protestos', mudancas: { ...CIDADE, personalidadeMedia: { abertura: 45, responsabilidade: 40, extroversao: 55, amabilidade: 28, instabilidade: 72 } } },
+});
 
 /** Junta a configuração padrão com um preset e com mudanças extras. */
 export function criarConfig(preset = 'padrao', extras: Partial<Config> = {}): Config {

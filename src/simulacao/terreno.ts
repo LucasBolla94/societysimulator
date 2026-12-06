@@ -12,7 +12,10 @@ export class Terreno {
   private terra!: Uint8Array;
   private ladoTerra = 0;
 
-  constructor(tamanho: number, seed: number, resolucao = 160) {
+  /**
+   * @param plano metade do lado de um quadrado plano no meio da ilha (para a cidade). 0 = ilha natural.
+   */
+  constructor(tamanho: number, seed: number, resolucao = 160, readonly plano = 0) {
     this.tamanho = tamanho;
     this.resolucao = resolucao;
     this.passo = tamanho / (resolucao - 1);
@@ -30,6 +33,13 @@ export class Terreno {
         // formato de ilha: alto no meio, cai para o mar nas bordas
         let h = (1 - Math.pow(d, 2.2)) * 1.15 + n * 0.65 - 0.35;
         h = h > 0 ? h * 22 : h * 12;
+        if (plano > 0) {
+          // cidade: chão plano no meio, subindo suave para os morros em volta
+          const fora = Math.max(Math.abs(x), Math.abs(z)) - plano;
+          const t = Math.min(1, Math.max(0, fora / 60));
+          const suave = t * t * (3 - 2 * t);
+          h = 1.2 * (1 - suave) + Math.max(h, fora < 120 ? 1.2 : h) * suave;
+        }
         this.alturas[j * resolucao + i] = h;
       }
     }

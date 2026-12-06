@@ -22,7 +22,51 @@ export type EstadoPessoa =
   | 'construindo'
   | 'indo-casa'
   | 'juntando' // juntando material ou conchas para guardar em casa
-  | 'trocando'; // indo negociar com alguém
+  | 'trocando' // indo negociar com alguém
+  // ---- cidade (Era Moderna) ----
+  | 'trabalhando' | 'estudando' | 'em-casa' | 'comprando' | 'almocando' | 'no-bar' | 'passeando' | 'na-igreja'
+  | 'visitando' | 'no-hospital' | 'preso' | 'a-caminho' | 'patrulhando' | 'apagando-fogo' | 'procurando-emprego'
+  | 'assaltando' | 'fugindo' | 'protestando' | 'fazendo-campanha';
+
+export type Profissao =
+  | 'crianca' | 'estudante' | 'universitario' | 'aposentado' | 'desempregado' | 'do-lar'
+  | 'vendedor' | 'caixa' | 'padeiro' | 'farmaceutico' | 'cozinheiro' | 'garcom' | 'bartender'
+  | 'operario' | 'gerente' | 'analista' | 'professor' | 'medico' | 'enfermeiro' | 'policial' | 'bombeiro'
+  | 'prefeito' | 'servidor' | 'religioso' | 'empresario';
+
+export type Religiao = 'catolica' | 'evangelica' | 'budista' | 'nenhuma';
+
+/** Tudo o que uma pessoa tem a mais quando vive numa cidade moderna. */
+export interface DadosCidade {
+  casa: number; // prédio onde mora
+  apto: number; // número do apartamento (0 = casa)
+  trabalho: number; // prédio onde trabalha (0 = nenhum)
+  profissao: Profissao;
+  salario: number; // R$ por mês
+  escola: number; // escola/universidade onde estuda
+  escolaridade: number; // 0 fundamental · 1 médio · 2 técnico · 3 superior
+  religiao: Religiao;
+  fe: number; // 0–100: quanto vai à igreja/templo
+  carro: boolean;
+  lugar: number; // prédio onde está agora (0 = na rua)
+  destino: number; // para onde está indo
+  atividade: EstadoPessoa; // o que vai fazer quando chegar
+  ate: number; // até quando (minuto) fica na atividade
+  rota: number[] | null; // pontos [x0,z0,x1,z1,…] pelas ruas
+  rotaD: number[] | null; // distância acumulada até cada ponto
+  s0: number; s1: number; // distância percorrida no começo e no fim do tick (para desenhar suave nas esquinas)
+  deCarro: boolean;
+  presoAte: number;
+  doente: number; // 0 = saudável; >0 = gravidade
+  contagioso: boolean;
+  faltas: number;
+  desempregadoDesde: number;
+  admissao: number;
+  voto: number; // candidato em quem pretende votar
+  vitimaAte: number; // assaltado recentemente (medo da rua)
+  chamado: number; // policial: pessoa que está perseguindo · bombeiro: prédio em chamas
+  ficha: number; // vezes que foi preso
+}
 
 // ------------------------------------------------------------
 // MATERIAIS E CONSTRUÇÕES
@@ -133,8 +177,9 @@ export interface Pessoa {
   conhece: Set<string>;
   comida: number;
   carga: Materiais; // materiais que está carregando
-  conchas: number; // dinheiro (depois que alguém inventa a moeda)
+  dinheiro: number; // conchas na Gênese (depois que alguém inventa a moeda); reais (R$) na cidade
   troca: { comId: number; bem: Bem; qtd: number } | null; // negócio em andamento
+  cid?: DadosCidade; // só existe no modo Cidade
   larId: number; // casa onde mora (0 = sem casa)
   obraId: number; // obra em que está trabalhando (0 = nenhuma)
   tarefa: string; // o que está fazendo na obra (para mostrar na ficha)
@@ -226,4 +271,8 @@ export const NOME_ESTADO: Record<EstadoPessoa, string> = {
   isolado: 'Triste, sozinho(a)', 'com-medo': 'Com medo, procurando o grupo',
   construindo: 'Trabalhando numa obra', 'indo-casa': 'Indo para casa',
   juntando: 'Juntando coisas para guardar', trocando: 'Indo negociar',
+  trabalhando: 'Trabalhando', estudando: 'Estudando', 'em-casa': 'Em casa', comprando: 'Fazendo compras', almocando: 'Almoçando fora',
+  'no-bar': 'No bar', passeando: 'Passeando', 'na-igreja': 'No culto / na missa', visitando: 'Visitando alguém',
+  'no-hospital': 'No hospital', preso: 'Preso(a)', 'a-caminho': 'A caminho', patrulhando: 'Patrulhando', 'apagando-fogo': 'Apagando incêndio',
+  'procurando-emprego': 'Procurando emprego', assaltando: 'Assaltando', fugindo: 'Fugindo', protestando: 'Protestando', 'fazendo-campanha': 'Fazendo campanha',
 };

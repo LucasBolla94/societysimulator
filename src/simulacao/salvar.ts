@@ -32,6 +32,7 @@ export function salvarMundo(m: Mundo): string {
     pasto: Array.from(m.pasto),
     construcoes: [...m.construcoes.values()],
     economia: m.economia,
+    cidade: m.cidade,
     arvoreMadeira: Array.from(m.recursos.arvoreMadeira),
     pedraQtd: Array.from(m.recursos.pedraQtd),
     historico: m.historico,
@@ -60,7 +61,7 @@ export function carregarMundo(texto: string): Mundo {
     relacoes: new Map(p.relacoes),
     conhece: new Set(p.conhece),
     sobrenome: p.sobrenome ?? '',
-    conchas: p.conchas ?? 0,
+    dinheiro: p.dinheiro ?? (p as { conchas?: number }).conchas ?? 0,
     troca: p.troca ?? null,
   }));
   m.porId = new Map(m.pessoas.map((p) => [p.id, p]));
@@ -71,6 +72,7 @@ export function carregarMundo(texto: string): Mundo {
   m.pasto.set(d.pasto);
   m.construcoes = new Map((d.construcoes ?? []).map((o: Construcao) => [o.id, { ...o, quartos: o.quartos ?? 0, guardado: o.guardado ?? materiaisVazios() }]));
   if (d.economia) m.economia = { ...novaEconomia(), ...d.economia };
+  if (d.cidade) { m.cidade = d.cidade; m.cacheCidade = undefined; }
   if (d.arvoreMadeira) m.recursos.arvoreMadeira.set(d.arvoreMadeira);
   if (d.pedraQtd) m.recursos.pedraQtd.set(d.pedraQtd);
   m.historico = d.historico;

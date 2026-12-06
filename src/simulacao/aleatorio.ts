@@ -43,6 +43,15 @@ export class Aleatorio {
   escolher<T>(lista: readonly T[]): T {
     return lista[Math.floor(this.num() * lista.length)];
   }
+
+  /** Embaralha a lista no lugar (Fisher–Yates). */
+  embaralhar<T>(lista: T[]): T[] {
+    for (let i = lista.length - 1; i > 0; i--) {
+      const j = Math.floor(this.num() * (i + 1));
+      [lista[i], lista[j]] = [lista[j], lista[i]];
+    }
+    return lista;
+  }
 }
 
 export function limitar(v: number, min: number, max: number): number {
