@@ -10,6 +10,7 @@
 //   cronica.ts       → biografias e exportação das histórias
 // ============================================================
 
+import { alertaMedio, criarTsunami, fracaoQueAcredita } from './tsunami';
 import { Aleatorio, limitar } from './aleatorio';
 import { Config, MINUTOS_POR_DIA, MINUTOS_POR_TICK, TICKS_POR_DIA, type Personalidade } from './config';
 import { EMOCOES, novasEmocoes, sentir, type Emocoes, type NomeEmocao } from './emocoes';
@@ -59,7 +60,7 @@ export interface RegistroDia {
   conchas?: number; // em circulação
   valorConcha?: number;
   precos?: Record<string, number>;
-  cidade?: { desemprego: number; rendaMedia: number; crimes: number; presos: number; semTeto: number; doentes: number; aprovacao: number; caixa: number; negocios: number; pobres: number };
+  cidade?: { desemprego: number; rendaMedia: number; crimes: number; presos: number; semTeto: number; doentes: number; aprovacao: number; caixa: number; negocios: number; pobres: number; alerta?: number; acreditam?: number; muro?: number };
   personalidade: Personalidade;
 }
 
@@ -71,7 +72,7 @@ export interface Evento {
   x?: number; z?: number; // onde aconteceu
 }
 
-export type CausaMorte = 'velhice' | 'fome' | 'doenca' | 'cansaco' | 'violencia' | 'meteoro' | 'incendio' | 'acidente';
+export type CausaMorte = 'velhice' | 'fome' | 'doenca' | 'cansaco' | 'violencia' | 'meteoro' | 'incendio' | 'acidente' | 'tsunami';
 
 export class Mundo {
   readonly cfg: Config;
@@ -129,7 +130,7 @@ export class Mundo {
   totalMortes = 0;
   totalRoubos = 0;
   totalBrigas = 0;
-  mortesPorCausa: Record<CausaMorte, number> = { velhice: 0, fome: 0, doenca: 0, cansaco: 0, violencia: 0, meteoro: 0, incendio: 0, acidente: 0 };
+  mortesPorCausa: Record<CausaMorte, number> = { velhice: 0, fome: 0, doenca: 0, cansaco: 0, violencia: 0, meteoro: 0, incendio: 0, acidente: 0, tsunami: 0 };
   marcos = new Set<string>();
   maiorGeracao = 1;
   /** Quantos animais cada pessoa tem (recalculado todo dia). */
@@ -148,7 +149,7 @@ export class Mundo {
       : cfgOriginal;
     this.cfg = cfg;
     this.rng = new Aleatorio(cfg.seed);
-    this.terreno = new Terreno(cfg.tamanhoMapa, cfg.seed, 160, moderno ? metadeCidade(cfg) + 6 : 0);
+    this.terreno = new Terreno(cfg.tamanhoMapa, cfg.seed, 160, moderno ? metadeCidade(cfg) + 6 : 0, moderno && cfg.tsunamiAtivo);
     const celula = 12;
     this.gradePessoas = new Grade(cfg.tamanhoMapa, celula);
     this.gradeAnimais = new Grade(cfg.tamanhoMapa, celula);
@@ -189,6 +190,7 @@ export class Mundo {
     if (moderno) {
       this.minuto = 6 * 60; // começa numa segunda-feira de manhã
       criarCidade(this);
+      if (cfg.tsunamiAtivo) criarTsunami(this);
       this.reconstruirGrades();
       this.registrarDia();
       const c = this.cidade!;
@@ -449,6 +451,19 @@ export class Mundo {
     for (let i = 0; i < f.length; i++) if (f[i] < max && this.arbustoQueimadoAte[i] < this.minuto) f[i] = Math.min(max, f[i] + ganho);
   }
 
+  /** A pessoa vai embora da cidade (não é morte: só sai da simulação). */
+  emigrar(p: Pessoa): void {
+    if (p.saude === -999) return;
+    p.saude = -999;
+    this.houveMortes = true;
+    const reg = this.registro.get(p.id);
+    if (reg) { reg.morte = this.minuto; reg.causa = 'emigrou' as CausaMorte; }
+    this.porId.delete(p.id);
+    const par = this.porId.get(p.parceiroId);
+    if (par && par.parceiroId === p.id) par.parceiroId = 0;
+    this.acompanhados.delete(p.id);
+  }
+
   morrer(p: Pessoa, causa: CausaMorte, porQuem = 0): void {
     if (p.saude === -999) return;
     p.saude = -999;
@@ -515,7 +530,7 @@ export class Mundo {
       if (!this.cidade) tentarDescobrir(this, p);
 
       // parto
-      if (p.gravidaDesde >= 0 && this.minuto - p.gravidaDesde >= c.gestacaoDias * MINUTOS_POR_DIA) {
+      if (p.gravidaDesde >= 0 && this.minuto - p.gravidaDesde >= Math.min(c.gestacaoDias, dpa * 0.75) * MINUTOS_POR_DIA) {
         p.gravidaDesde = -1;
         p.ultimoParto = this.minuto;
         this.nascer(p, this.porId.get(p.paiDoBebe));
@@ -529,6 +544,7 @@ export class Mundo {
           p.fome <= 60 && par.fome <= 70 && (par.x - p.x) ** 2 + (par.z - p.z) ** 2 <= 40 * 40) {
           let chance = c.chanceFilhoPorDia * (0.6 + (p.p.extroversao + par.p.extroversao) / 250) * (0.7 + (p.emocoes.amor + p.emocoes.felicidade) / 300);
           // na cidade de hoje as famílias têm menos filhos (e menos ainda quando falta dinheiro ou já têm 2)
+          chance *= 365 / Math.max(30, Math.min(365, dpa)); // ano curto: mais bebês por dia
           if (this.cidade) chance *= 0.11 * (p.filhos >= 2 ? 0.3 : 1) * (p.dinheiro + par.dinheiro < c.aluguelMedio * 3 ? 0.5 : 1);
           if (this.rng.chance(chance)) { p.gravidaDesde = this.minuto; p.paiDoBebe = par.id; }
         }
@@ -704,6 +720,7 @@ export class Mundo {
       desemprego: +(taxaDesemprego(this) * 100).toFixed(1), rendaMedia: Math.round(renda / Math.max(1, adultos)), crimes: c.crimesHoje, presos, semTeto, doentes,
       aprovacao: Math.round(c.aprovacao), caixa: Math.round(c.caixa), negocios: c.predios.filter((p) => !p.publico && p.aberto && p.donoId).length,
       pobres: +((pobres / Math.max(1, adultos)) * 100).toFixed(1),
+      ...(c.tsunami ? { alerta: Math.round(alertaMedio(this)), acreditam: Math.round(fracaoQueAcredita(this) * 100), muro: c.tsunami.muro } : {}),
       ...(() => { c.crimesHoje = 0; return {}; })(),
     };
   }
@@ -795,7 +812,7 @@ export function bemEstar(p: Pessoa): number {
 }
 
 export function textoCausa(c: CausaMorte | string): string {
-  return ({ velhice: 'velhice', fome: 'fome', doenca: 'doença', cansaco: 'exaustão', violencia: 'violência', meteoro: 'meteoro', incendio: 'incêndio', acidente: 'acidente' } as Record<string, string>)[c] ?? c;
+  return ({ velhice: 'velhice', fome: 'fome', doenca: 'doença', cansaco: 'exaustão', violencia: 'violência', meteoro: 'meteoro', incendio: 'incêndio', acidente: 'acidente', tsunami: 'tsunami', emigrou: 'foi embora da cidade' } as Record<string, string>)[c] ?? c;
 }
 
 /** Índice de Gini: 0 = todos têm igual; 1 = uma pessoa tem tudo. */

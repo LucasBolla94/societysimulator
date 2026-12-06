@@ -25,6 +25,7 @@ import {
 } from './cidade';
 import { ajustarRelacao, conversar, mover, relacao, textoMotivo } from './comportamento';
 import { montarFrase } from './idiomas';
+import { ativista, conversaTsunami, diaTsunami, fuga, mesTsunami, passoTsunami, votoTsunami } from './tsunami';
 
 // ------------------------------------------------------------
 // TEMPO
@@ -182,7 +183,7 @@ export function partir(m: Mundo, p: Pessoa, destino: number, atividade: EstadoPe
   const fimX = alvo ? alvo[0] : pr!.portaX, fimZ = alvo ? alvo[1] : pr!.portaZ;
   const b = alvo ? pontoNaRede(c, fimX, fimZ) : { x: pr!.ruaX, z: pr!.ruaZ, t: pr!.ruaTipo };
   const dist = Math.abs(sx - fimX) + Math.abs(sz - fimZ);
-  const deCarro = emergencia || (d.carro && dist > 120 && m.idadeAnos(p) >= 18 && !d.presoAte);
+  const deCarro = emergencia || (d.carro && dist > 120 && m.idadeAnos(p) >= 18 && d.presoAte < m.minuto);
   const lado = deCarro ? (p.id % 2 ? 1.4 : -1.4) : p.id % 2 ? 2.9 : -2.9;
   const rota = [sx, sz, ...rotaPelaRede(c, a, b, lado), fimX, fimZ];
   if (pr && ehAberto(pr.tipo) && !alvo) {
@@ -217,7 +218,7 @@ function chegar(m: Mundo, p: Pessoa): void {
   d.lugar = d.destino;
   p.estado = d.atividade;
   const pr = predioDe(m, d.lugar);
-  const visivel = !pr || ehAberto(pr.tipo) || p.estado === 'apagando-fogo' || p.estado === 'fugindo' || p.estado === 'protestando' || p.estado === 'fazendo-campanha' || p.estado === 'patrulhando';
+  const visivel = !pr || ehAberto(pr.tipo) || p.estado === 'apagando-fogo' || (p.estado === 'fugindo' && !p.cid?.fugiu) || p.estado === 'protestando' || p.estado === 'fazendo-campanha' || p.estado === 'patrulhando';
   p.emCasa = !visivel;
   if (pr && !visivel) { p.x = pr.portaX; p.z = pr.portaZ; }
   if (pr && p.estado === 'apagando-fogo') { p.x = pr.portaX + m.rng.entre(-3.5, 3.5); p.z = pr.portaZ + m.rng.entre(-1.2, 1.2); }
@@ -419,7 +420,7 @@ function lugarComVaga(m: Mundo, p: Pessoa, x: number, z: number): Predio | undef
 
 function querProtestar(m: Mundo, p: Pessoa): boolean {
   const d = p.cid!;
-  const insatisfeito = d.profissao === 'desempregado' || p.dinheiro < 300 || p.emocoes.raiva > 45 || (m.cidade!.caixa < 0 && PROFISSOES[d.profissao].turno === 'plantao');
+  const insatisfeito = d.profissao === 'desempregado' || p.dinheiro < 300 || p.emocoes.raiva > 45 || (m.cidade!.caixa < 0 && PROFISSOES[d.profissao].turno === 'plantao') || (d.alerta ?? 0) > 70;
   if (!insatisfeito || p.id === m.cidade!.prefeitoId) return false;
   // decide uma vez por protesto (mesmo resultado a cada consulta)
   const sorte = ((p.id * 2654435761 + m.cidade!.protestoAte) % 1000) / 1000;
@@ -484,6 +485,12 @@ export function atualizarPessoaCidade(m: Mundo, p: Pessoa): void {
     p.social = Math.max(0, p.social - 2.5 * (0.5 + p.p.extroversao / 100));
   }
 
+  // ---- tsunami: quem decidiu fugir larga tudo e corre para o refúgio ----
+  if (c.tsunami && d.fugiu) {
+    const f = fuga(m, p);
+    if (f === 'partir') { const r = d.refugio!; partir(m, p, r[0], 'fugindo', r[3], false, r[0] ? undefined : [r[1], r[2]]); p.estado = 'fugindo'; }
+    if (f) { if (d.rota) andar(m, p); else p.estado = 'fugindo'; return; }
+  }
   // ---- andar / ficar ----
   if (d.rota) {
     andar(m, p);
@@ -566,6 +573,7 @@ const montar = (m: Mundo, idi: Parameters<typeof montarFrase>[1], a: Parameters<
 // ------------------------------------------------------------
 export function passoCidade(m: Mundo): void {
   const c = m.cidade!;
+  if (c.tsunami) passoTsunami(m);
   if (m.tick % 6 === 0) vidaSocialCidade(m);
   if (m.cfg.permitirRoubos && m.tick % 2 === 0) crimes(m);
   if (m.tick % 6 === 3 && m.cfg.permitirBrigas) brigasNoBar(m);
@@ -610,6 +618,7 @@ function vidaSocialCidade(m: Mundo): void {
       if (a === b) continue;
       if (!m.rng.chance(0.4 + a.p.extroversao / 250)) continue;
       conversar(m, a, b, m.idadeAnos(a));
+      if (c.tsunami) conversaTsunami(m, a, b);
       // doença contagiosa passa pela conversa
       const transm = 0.06 * m.cfg.chanceDoenca * (c.epidemiaAte > m.minuto ? 3 : 1);
       if (a.cid!.contagioso && !b.cid!.doente && m.rng.chance(transm)) adoecer(m, b, m.rng.entre(15, 45), true);
@@ -774,7 +783,7 @@ export function iniciarIncendio(m: Mundo, pr: Predio, causa: string): void {
   m.marco('primeiro-incendio', `🔥 O primeiro incêndio de ${c.nome}: ${pr.nome}.`, [], pr.x, pr.z);
   // chama os bombeiros de plantão (se não houver, os de folga também vêm)
   let bombeiros = m.pessoas.filter((p) => p.cid?.profissao === 'bombeiro' && !p.cid.chamado && p.saude !== -999 && turnoAgora(m, p) > 0);
-  if (bombeiros.length < 2) bombeiros = m.pessoas.filter((p) => p.cid?.profissao === 'bombeiro' && !p.cid.chamado && p.saude !== -999 && !p.cid.presoAte);
+  if (bombeiros.length < 2) bombeiros = m.pessoas.filter((p) => p.cid?.profissao === 'bombeiro' && !p.cid.chamado && p.saude !== -999 && p.cid.presoAte < m.minuto);
   for (const b of bombeiros.slice(0, 8)) {
     b.cid!.chamado = pr.id;
     partir(m, b, pr.id, 'apagando-fogo', m.minuto + 12 * 60, true);
@@ -951,6 +960,7 @@ export function diaDaCidade(m: Mundo): void {
   cuidarDosSozinhos(m);
   cestaBasica(m);
   // todo mês (a cada 30 dias)
+  if (c.tsunami) diaTsunami(m);
   if (m.dia % 30 === 0) mesDaCidade(m);
   // eleições, aprovação, prefeito morto
   if (!m.porId.has(c.prefeitoId)) {
@@ -1157,6 +1167,20 @@ function mesDaCidade(m: Mundo): void {
     }
     pr.receitaMes = 0; pr.despesaMes = 0;
   }
+  // ---- a cidade cresce: com gente procurando emprego, fábricas e escritórios abrem vagas ----
+  // (o que elas produzem é vendido para fora da cidade, então mais gente trabalhando = mais receita)
+  const desemp = taxaDesemprego(m);
+  if (desemp > 0.05 && c.demanda > 0.8) {
+    const novas = Math.ceil(m.pessoas.length * (desemp - 0.04) * 0.45);
+    const empresas = c.predios.filter((pr) => pr.aberto && pr.destruidoAte < 0 && !pr.publico && (pr.tipo === 'fabrica' || pr.tipo === 'escritorio') && pr.caixa > 0);
+    for (let k = 0; k < novas && empresas.length; k++) {
+      const e = empresas[k % empresas.length];
+      const prof: Profissao = e.tipo === 'fabrica' ? 'operario' : m.rng.chance(0.5) ? 'analista' : 'vendedor';
+      if ((e.vagas[prof] ?? 0) < 10 + e.andares * 8) e.vagas[prof] = (e.vagas[prof] ?? 0) + 1;
+    }
+    if (novas > 3 && empresas.length) m.registrar('vagas', `💼 As empresas de ${c.nome} abriram ${novas} vagas novas.`, [], 1);
+  }
+
   // ---- novos negócios: quem tem dinheiro e coragem abre um ponto fechado ----
   const fechados = c.predios.filter((pr) => !pr.aberto && pr.destruidoAte < 0);
   for (const pr of fechados.slice(0, 3)) {
@@ -1174,6 +1198,9 @@ function mesDaCidade(m: Mundo): void {
     m.registrar('inauguracao', `🎉 ${emp.nome} inaugurou ${pr.nome} (${pr.rua}, ${pr.numero}).`, [emp.id], 2, textoMotivo(emp, ['abertura', 'responsabilidade']));
     m.mudouConstrucoes = true;
   }
+
+  // ---- experimento tsunami: a verba de proteção sai antes das outras obras ----
+  if (c.tsunami) mesTsunami(m);
 
   // ---- obras e serviços: a prefeitura investe o que sobra (contratos com empresas da cidade) ----
   const reserva = m.pessoas.length * 1500;
@@ -1243,7 +1270,8 @@ function mesDaCidade(m: Mundo): void {
   let felic = 0;
   for (const p of m.pessoas) felic += p.emocoes.felicidade;
   felic /= Math.max(1, m.pessoas.length);
-  const alvo = 50 + (felic - 35) * 0.8 - (taxaDesemprego(m) - 0.08) * 160 - (c.crimesMes / Math.max(1, pop)) * 700 - (c.caixa < 0 ? 15 : 0) - c.escandalos * 8;
+  const prot = c.tsunami && c.tsunami.fase === 'espera' ? ((m.pessoas.reduce((s, p) => s + (p.cid?.alerta ?? 0), 0) / Math.max(1, pop)) - 45) * ((c.politica.prevencao ?? 0) - 0.3) * 0.5 : 0;
+  const alvo = prot + 50 + (felic - 35) * 0.8 - (taxaDesemprego(m) - 0.08) * 160 - (c.crimesMes / Math.max(1, pop)) * 700 - (c.caixa < 0 ? 15 : 0) - c.escandalos * 8;
   c.aprovacao = Math.max(0, Math.min(100, c.aprovacao * 0.6 + alvo * 0.4));
   c.aprovacaoHist.push(Math.round(c.aprovacao));
   if (c.aprovacaoHist.length > 120) c.aprovacaoHist.shift();
@@ -1290,17 +1318,22 @@ export function taxaDesemprego(m: Mundo): number {
 function iniciarCampanha(m: Mundo): void {
   const c = m.cidade!;
   c.campanhaDesde = m.minuto;
-  const candidatos: { id: number; plataforma: Plataforma; votos: number }[] = [];
+  const candidatos: { id: number; plataforma: Plataforma; votos: number; alerta?: number }[] = [];
   const prefeito = m.porId.get(c.prefeitoId);
   if (prefeito && c.aprovacao > 30 && m.idadeAnos(prefeito) < 75) candidatos.push({ id: prefeito.id, plataforma: c.plataforma, votos: 0 });
-  const possiveis = m.pessoas.filter((p) => { const i = m.idadeAnos(p); return i >= 28 && i < 72 && p.cid && !p.cid.presoAte && p.id !== c.prefeitoId && p.cid.ficha === 0; })
+  const possiveis = m.pessoas.filter((p) => { const i = m.idadeAnos(p); return i >= 28 && i < 72 && p.cid && p.cid.presoAte < m.minuto && p.id !== c.prefeitoId && p.cid.ficha === 0; })
     .map((p) => [p.p.extroversao + p.p.responsabilidade * 0.4 + (100 - p.p.amabilidade) * 0.15 + m.rng.num() * 30, p] as [number, Pessoa])
     .sort((a, b) => b[0] - a[0]);
   for (const [, p] of possiveis) {
     if (candidatos.length >= 3) break;
     const pl = plataformaDe(p);
     if (candidatos.some((k) => k.plataforma === pl) && candidatos.length < 2 && m.rng.chance(0.6)) continue;
-    candidatos.push({ id: p.id, plataforma: pl, votos: 0 });
+    candidatos.push({ id: p.id, plataforma: pl, votos: 0, alerta: p.cid?.alerta });
+  }
+  // experimento tsunami: se ninguém defende a proteção, um ativista pode entrar na disputa
+  if (c.tsunami && !candidatos.some((k) => k.plataforma === 'prevencao')) {
+    const a = ativista(m, candidatos.map((k) => k.id));
+    if (a) candidatos.push({ id: a.id, plataforma: 'prevencao', votos: 0, alerta: a.cid?.alerta });
   }
   c.candidatos = candidatos;
   const nomes = candidatos.map((k) => `${m.nomeDe(k.id)} (${NOME_PLATAFORMA[k.plataforma]})`).join(', ');
@@ -1319,7 +1352,9 @@ export function intencaoDeVoto(m: Mundo, p: Pessoa): number {
     if (k.plataforma === 'social') n += (pobre ? 22 : 0) + p.p.amabilidade / 5 + p.p.abertura / 6;
     if (k.plataforma === 'seguranca') n += (d.vitimaAte > m.minuto ? 30 : 0) + p.emocoes.medo / 3 + p.p.responsabilidade / 6 - d.ficha * 15;
     if (k.plataforma === 'economia') n += (d.profissao === 'empresario' ? 30 : 0) + (p.dinheiro > 20000 ? 15 : 0) + (100 - p.p.amabilidade) / 8;
+    if (k.plataforma === 'prevencao') n += p.p.responsabilidade / 8 + p.p.abertura / 10;
     if (k.id === c.prefeitoId) n += (c.aprovacao - 45) / 2;
+    if (c.tsunami && c.tsunami.fase === 'espera') n += votoTsunami(m, p, k.plataforma, k.alerta ?? cand.cid?.alerta ?? 0);
     if (cand.idiomaNativo === p.idiomaNativo) n += 4;
     if (n > nota) { nota = n; melhor = k.id; }
   }

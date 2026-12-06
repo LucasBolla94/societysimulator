@@ -9,6 +9,7 @@
 // Ver docs/19-cidades.md
 // ============================================================
 
+import { querPrevencao, type EstadoTsunami } from './tsunami';
 import { Aleatorio } from './aleatorio';
 import type { Config, Personalidade } from './config';
 import { MINUTOS_POR_DIA } from './config';
@@ -54,15 +55,16 @@ export interface Predio {
   leitos?: number; // hospital
 }
 
-export type Plataforma = 'seguranca' | 'social' | 'economia';
-export const NOME_PLATAFORMA: Record<Plataforma, string> = { seguranca: 'Mais Segurança', social: 'Cuidar das Pessoas', economia: 'Menos Impostos' };
+export type Plataforma = 'seguranca' | 'social' | 'economia' | 'prevencao';
+export const NOME_PLATAFORMA: Record<Plataforma, string> = { seguranca: 'Mais Segurança', social: 'Cuidar das Pessoas', economia: 'Menos Impostos', prevencao: 'Proteger do Tsunami' };
 
 export interface Politica {
   imposto: number; // 0–0.5
   policia: number; saude: number; educacao: number; auxilio: number; // partes do orçamento (somam ~1)
+  prevencao?: number; // experimento tsunami: parte da verba livre que vai para a proteção (0–1)
 }
 
-export interface Candidato { id: number; plataforma: Plataforma; votos: number }
+export interface Candidato { id: number; plataforma: Plataforma; votos: number; alerta?: number }
 
 export interface EstadoCidade {
   nome: string;
@@ -97,6 +99,7 @@ export interface EstadoCidade {
   resultado: Candidato[]; // última eleição
   aprovacaoHist: number[];
   semTeto: number;
+  tsunami?: EstadoTsunami; // só no experimento do tsunami
 }
 
 /** Empregos: quanto ganha (em salários mínimos), escolaridade mínima e turno. */
@@ -710,6 +713,7 @@ function nomePublico(rng: Aleatorio, c: EstadoCidade, p: Predio): string {
 // ------------------------------------------------------------
 export function plataformaDe(p: Pessoa): Plataforma {
   const t = p.p;
+  if (p.cid?.alerta !== undefined && querPrevencao(p)) return 'prevencao';
   if (t.amabilidade + t.abertura > 115) return 'social';
   if (t.responsabilidade > 55 && t.abertura < 55) return 'seguranca';
   return 'economia';
@@ -718,6 +722,7 @@ export function plataformaDe(p: Pessoa): Plataforma {
 export function politicaDe(pl: Plataforma): Politica {
   if (pl === 'seguranca') return { imposto: 0.15, policia: 0.42, saude: 0.25, educacao: 0.25, auxilio: 0.08 };
   if (pl === 'social') return { imposto: 0.2, policia: 0.2, saude: 0.33, educacao: 0.3, auxilio: 0.17 };
+  if (pl === 'prevencao') return { imposto: 0.18, policia: 0.25, saude: 0.28, educacao: 0.33, auxilio: 0.14 };
   return { imposto: 0.1, policia: 0.3, saude: 0.3, educacao: 0.3, auxilio: 0.1 };
 }
 

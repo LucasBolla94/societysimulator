@@ -104,6 +104,11 @@ export interface Config {
   chanceDoenca: number; // 1 = normal
   permitirCorrupcao: boolean;
   permitirProtestos: boolean;
+  // ---------- Experimento: tsunami anunciado (só no modo Cidade) ----------
+  tsunamiAtivo: boolean; // a cidade fica na costa e os cientistas avisam do tsunami
+  tsunamiAnos: number; // daqui a quantos anos a onda chega
+  tsunamiAltura: number; // altura prevista da onda (metros); a real varia ±25%
+  tsunamiCerteza: number; // 0–1: quão certos os cientistas estão (muda quanto o povo acredita)
 
   // ---------- Acompanhamento de personagens ----------
   pausarNosAvisos: boolean;
@@ -211,6 +216,10 @@ export const CONFIG_PADRAO: Config = {
   chanceDoenca: 1,
   permitirCorrupcao: true,
   permitirProtestos: true,
+  tsunamiAtivo: false,
+  tsunamiAnos: 50,
+  tsunamiAltura: 12,
+  tsunamiCerteza: 0.7,
 
   pausarNosAvisos: true,
   segundosPausaAviso: 30,
@@ -280,6 +289,7 @@ Object.assign(PRESETS, {
   cidade_grande: { nome: '🌆 Cidade grande (PC forte)', descricao: '4.000 pessoas, muitos prédios', mudancas: { ...CIDADE, populacaoInicial: 4000 } },
   cidade_imigrantes: { nome: '🌍 Cidade de imigrantes', descricao: '45% vieram de fora e falam inglês, espanhol ou francês', mudancas: { ...CIDADE, imigrantes: 0.45 } },
   cidade_crise: { nome: '📉 Cidade em crise', descricao: 'Desemprego de 25%, salários baixos, comida cara', mudancas: { ...CIDADE, desempregoInicial: 0.25, salarioMinimo: 1100, precoComida: 18, aluguelMedio: 1100 } },
+  cidade_tsunami: { nome: '🌊 Experimento: tsunami em 50 anos', descricao: '500 pessoas numa cidade na costa. Os cientistas avisam: em 50 anos um tsunami vai chegar. O povo escolhe os prefeitos e decide se faz algo. (Cada ano dura 60 dias para dar tempo de ver.)', mudancas: { ...CIDADE, populacaoInicial: 500, diasPorAno: 60, tsunamiAtivo: true, nomeCidade: 'Porto Esperança' } },
   cidade_tensa: { nome: '⚠️ Cidade tensa', descricao: 'Pouca amabilidade, muita instabilidade: crimes, brigas e protestos', mudancas: { ...CIDADE, personalidadeMedia: { abertura: 45, responsabilidade: 40, extroversao: 55, amabilidade: 28, instabilidade: 72 } } },
 });
 
