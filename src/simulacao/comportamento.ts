@@ -20,6 +20,7 @@ import type { Mundo } from './mundo';
 import { procurarAnimalParaDomesticar, procurarAnimalSelvagem, tentarDomesticar, abaterAnimalProprio } from './animais';
 import { agirObra, avaliarObra, capacidade, celeiroComComida, fogueiraPerto, nMoradores, usarCeleiro, usarEstoqueDoLar, CONHECIMENTOS } from './construcoes';
 import { agirJuntar, agirTroca, avaliarEconomia, tentarComprar } from './economia';
+import { assuntoCidade } from './vidaCidade';
 
 const VEL_PESSOA = 0.3; // unidades por minuto
 const RAIO_COMER = 1.6;
@@ -588,7 +589,7 @@ function vidaSocial(m: Mundo, p: Pessoa, idade: number): void {
   conversar(m, p, melhor, idade);
 }
 
-function conversar(m: Mundo, a: Pessoa, b: Pessoa, idadeA: number): void {
+export function conversar(m: Mundo, a: Pessoa, b: Pessoa, idadeA: number): void {
   // escolhe o idioma que os dois mais entendem
   let lingua = 0, entende = 0;
   for (const k in a.fluencia) {
@@ -608,7 +609,7 @@ function conversar(m: Mundo, a: Pessoa, b: Pessoa, idadeA: number): void {
       const idi = m.idiomas.get(de);
       if (idi) {
         m.registrar('idioma', `${o.nome} aprendeu a falar ${idi.nome}.`, [o.id], 2, textoMotivo(o, ['abertura', 'curiosidade']));
-        m.marco(`bilingue-${de}`, `${o.nome} foi a primeira pessoa de fora a aprender ${idi.nome}.`, [o.id]);
+        if (!m.cidade) m.marco(`bilingue-${de}`, `${o.nome} foi a primeira pessoa de fora a aprender ${idi.nome}.`, [o.id]);
       }
     }
   };
@@ -623,7 +624,7 @@ function conversar(m: Mundo, a: Pessoa, b: Pessoa, idadeA: number): void {
     const nativo = m.idiomas.get(a.idiomaNativo);
     a.fala = { texto: nativo ? montarFrase(m.rng, nativo, 'cumprimento').texto : '???', traducao: '(não se entendem)', ate: m.minuto + DURACAO_FALA, falhou: true };
     b.fala = { texto: '???', traducao: '(não entendeu)', ate: m.minuto + DURACAO_FALA, falhou: true };
-    if (a.grupoId !== b.grupoId) {
+    if (a.grupoId !== b.grupoId && !m.cidade) {
       const chave = `encontro-${Math.min(a.grupoId, b.grupoId)}-${Math.max(a.grupoId, b.grupoId)}`;
       if (!m.marcos.has(chave)) {
         m.marcos.add(chave); // cada par de povos só uma vez
@@ -728,6 +729,11 @@ function conversar(m: Mundo, a: Pessoa, b: Pessoa, idadeA: number): void {
   }
   contagiar(b.emocoes, a.emocoes, relacao(b, a.id), m.cfg.contagioEmocional);
   contagiar(a.emocoes, b.emocoes, relacao(a, b.id), m.cfg.contagioEmocional * 0.5);
+  // na cidade: muitas conversas são sobre trabalho, dinheiro, a rua, política…
+  if (m.cidade && (assunto === 'cumprimento' || assunto === 'comida')) {
+    const ac = assuntoCidade(m, a);
+    if (ac) { assunto = ac.assunto; alvoNome = ac.alvo; }
+  }
   const f = montarFrase(m.rng, idi, assunto, alvoNome);
   a.fala = { texto: f.texto, traducao: f.traducao, ate: m.minuto + DURACAO_FALA, falhou: false };
 }

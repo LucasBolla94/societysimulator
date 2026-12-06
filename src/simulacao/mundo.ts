@@ -19,6 +19,8 @@ import { Grade } from './grade';
 import { CONCEITOS, criarProtoIdioma, derivarIdioma, mudarPalavra, type Idioma } from './idiomas';
 import { gerarNome, gerarSobrenome } from './nomes';
 import { diaDaEconomia, novaEconomia, type EstadoEconomia } from './economia';
+import { criarCidade, metadeCidade, novosDadosCidade, predioDe, type EstadoCidade, type Predio } from './cidade';
+import { atualizarPessoaCidade, casalNaCidade, diaDaCidade, iniciarIncendio, passoCidade, poderDinheiro, separacaoNaCidade, taxaDesemprego } from './vidaCidade';
 import { Terreno } from './terreno';
 import { atualizarPessoa, relacao, ajustarRelacao } from './comportamento';
 import { atualizarAnimais, criarAnimaisIniciais, diaDosAnimais } from './animais';
@@ -57,6 +59,7 @@ export interface RegistroDia {
   conchas?: number; // em circulação
   valorConcha?: number;
   precos?: Record<string, number>;
+  cidade?: { desemprego: number; rendaMedia: number; crimes: number; presos: number; semTeto: number; doentes: number; aprovacao: number; caixa: number; negocios: number; pobres: number };
   personalidade: Personalidade;
 }
 
@@ -68,7 +71,7 @@ export interface Evento {
   x?: number; z?: number; // onde aconteceu
 }
 
-export type CausaMorte = 'velhice' | 'fome' | 'doenca' | 'cansaco' | 'violencia' | 'meteoro';
+export type CausaMorte = 'velhice' | 'fome' | 'doenca' | 'cansaco' | 'violencia' | 'meteoro' | 'incendio' | 'acidente';
 
 export class Mundo {
   readonly cfg: Config;
@@ -107,6 +110,9 @@ export class Mundo {
   historico: RegistroDia[] = [];
   eventos: Evento[] = [];
   economia: EstadoEconomia = novaEconomia();
+  /** Só existe no modo Cidade (Era Moderna). */
+  cidade?: EstadoCidade;
+  cacheCidade?: Map<number, Predio>;
   ouvintes: ((e: Evento) => void)[] = [];
 
   // ---- acompanhamento de personagens ----
@@ -123,7 +129,7 @@ export class Mundo {
   totalMortes = 0;
   totalRoubos = 0;
   totalBrigas = 0;
-  mortesPorCausa: Record<CausaMorte, number> = { velhice: 0, fome: 0, doenca: 0, cansaco: 0, violencia: 0, meteoro: 0 };
+  mortesPorCausa: Record<CausaMorte, number> = { velhice: 0, fome: 0, doenca: 0, cansaco: 0, violencia: 0, meteoro: 0, incendio: 0, acidente: 0 };
   marcos = new Set<string>();
   maiorGeracao = 1;
   /** Quantos animais cada pessoa tem (recalculado todo dia). */
@@ -133,10 +139,16 @@ export class Mundo {
   mudouAnimais = true;
   houveMortes = false;
 
-  constructor(cfg: Config, criar = true) {
+  constructor(cfgOriginal: Config, criar = true) {
+    // no modo Cidade não há arbustos, árvores para cortar nem animais selvagens
+    const moderno = cfgOriginal.modo === 'era-moderna';
+    const cfg: Config = moderno
+      ? { ...cfgOriginal, arbustos: 0, arvores: 0, pedreiras: 0, barreiros: 0, vacasIniciais: 0, ovelhasIniciais: 0, rebanhosIniciais: 0,
+          tamanhoMapa: Math.max(cfgOriginal.tamanhoMapa, Math.round(metadeCidade(cfgOriginal) * 2 * 1.7 + 160)) }
+      : cfgOriginal;
     this.cfg = cfg;
     this.rng = new Aleatorio(cfg.seed);
-    this.terreno = new Terreno(cfg.tamanhoMapa, cfg.seed);
+    this.terreno = new Terreno(cfg.tamanhoMapa, cfg.seed, 160, moderno ? metadeCidade(cfg) + 6 : 0);
     const celula = 12;
     this.gradePessoas = new Grade(cfg.tamanhoMapa, celula);
     this.gradeAnimais = new Grade(cfg.tamanhoMapa, celula);
@@ -174,6 +186,15 @@ export class Mundo {
 
     this.recursos = new Recursos(this);
     if (!criar) return; // carregando um mundo salvo: o estado vem do arquivo
+    if (moderno) {
+      this.minuto = 6 * 60; // começa numa segunda-feira de manhã
+      criarCidade(this);
+      this.reconstruirGrades();
+      this.registrarDia();
+      const c = this.cidade!;
+      this.evento(`🏙️ ${c.nome}: ${this.pessoas.length} habitantes, ${c.predios.filter((p) => p.tipo === 'casa' || p.tipo === 'predio').length} casas e prédios, ${c.predios.filter((p) => !p.publico && p.donoId).length} negócios.`, 'marco');
+      return;
+    }
     this.criarIdiomasEPovos();
     criarAnimaisIniciais(this);
     this.reconstruirGrades();
@@ -287,7 +308,7 @@ export class Mundo {
       conhece: new Set(),
       comida: 0,
       carga: materiaisVazios(),
-      conchas: 0,
+      dinheiro: 0,
       troca: null,
       larId: 0,
       obraId: 0,
@@ -327,6 +348,7 @@ export class Mundo {
     }
     ajustarRelacao(a, b.id, registrar ? 40 : 60);
     ajustarRelacao(b, a.id, registrar ? 40 : 60);
+    if (this.cidade && registrar) casalNaCidade(this, a, b);
     if (!registrar) return;
     sentir(a.emocoes, a.p, 'amor', 45); sentir(b.emocoes, b.p, 'amor', 45);
     sentir(a.emocoes, a.p, 'felicidade', 30); sentir(b.emocoes, b.p, 'felicidade', 30);
@@ -397,10 +419,15 @@ export class Mundo {
     this.minuto += MINUTOS_POR_TICK;
     for (const p of this.pessoas) { p.px = p.x; p.pz = p.z; }
 
-    if (this.tick % 6 === 0) this.crescerFrutos(6);
     this.reconstruirGrades();
-    for (const p of this.pessoas) atualizarPessoa(this, p);
-    atualizarAnimais(this);
+    if (this.cidade) {
+      for (const p of this.pessoas) atualizarPessoaCidade(this, p);
+      passoCidade(this);
+    } else {
+      if (this.tick % 6 === 0) this.crescerFrutos(6);
+      for (const p of this.pessoas) atualizarPessoa(this, p);
+      atualizarAnimais(this);
+    }
 
     if (this.minuto % MINUTOS_POR_DIA === 0) this.novoDia();
     this.limparMortos();
@@ -469,7 +496,9 @@ export class Mundo {
       for (const [oid, v] of p.relacoes) if (v < 0) p.relacoes.set(oid, v * 0.993);
 
       // morte natural
-      const qAno = idade < 5 ? 0.012 : 0.0015 + 0.01 * Math.exp((idade - (c.expectativaVida - 22)) / 8);
+      // na cidade de hoje há médicos, vacinas e saneamento: vive-se mais
+      const expectativa = this.cidade ? Math.max(c.expectativaVida, 79) : c.expectativaVida;
+      const qAno = idade < 5 ? (this.cidade ? 0.002 : 0.012) : (this.cidade ? 0.0004 : 0.0015) + 0.01 * Math.exp((idade - (expectativa - 22)) / 8);
       if (this.rng.chance(qAno / dpa)) { this.morrer(p, idade < 5 ? 'doenca' : 'velhice'); continue; }
 
       // crianças aprendem o idioma dos pais e o que os pais sabem
@@ -482,8 +511,8 @@ export class Mundo {
           if (idade > 8) for (const k of pai.conhece) p.conhece.add(k);
         }
       }
-      // descobertas de técnicas de construção
-      tentarDescobrir(this, p);
+      // descobertas de técnicas de construção (só na Gênese)
+      if (!this.cidade) tentarDescobrir(this, p);
 
       // parto
       if (p.gravidaDesde >= 0 && this.minuto - p.gravidaDesde >= c.gestacaoDias * MINUTOS_POR_DIA) {
@@ -498,7 +527,9 @@ export class Mundo {
         const par = this.porId.get(p.parceiroId);
         if (par && this.pessoas.length < c.populacaoMaxima && this.minuto - p.ultimoParto >= c.intervaloMinFilhosAnos * dpa * MINUTOS_POR_DIA &&
           p.fome <= 60 && par.fome <= 70 && (par.x - p.x) ** 2 + (par.z - p.z) ** 2 <= 40 * 40) {
-          const chance = c.chanceFilhoPorDia * (0.6 + (p.p.extroversao + par.p.extroversao) / 250) * (0.7 + (p.emocoes.amor + p.emocoes.felicidade) / 300);
+          let chance = c.chanceFilhoPorDia * (0.6 + (p.p.extroversao + par.p.extroversao) / 250) * (0.7 + (p.emocoes.amor + p.emocoes.felicidade) / 300);
+          // na cidade de hoje as famílias têm menos filhos (e menos ainda quando falta dinheiro ou já têm 2)
+          if (this.cidade) chance *= 0.11 * (p.filhos >= 2 ? 0.3 : 1) * (p.dinheiro + par.dinheiro < c.aluguelMedio * 3 ? 0.5 : 1);
           if (this.rng.chance(chance)) { p.gravidaDesde = this.minuto; p.paiDoBebe = par.id; }
         }
       }
@@ -509,14 +540,18 @@ export class Mundo {
         p.parceiroId = 0; par.parceiroId = 0;
         sentir(p.emocoes, p.p, 'tristeza', 35); sentir(par.emocoes, par.p, 'tristeza', 35);
         this.registrar('separacao', `${p.nome} e ${par.nome} se separaram.`, [p.id, par.id], 2, 'brigas e mágoas acumuladas');
+        if (this.cidade) separacaoNaCidade(this, p, par);
         this.marco('primeira-separacao', `${p.nome} e ${par.nome} protagonizaram a primeira separação.`, [p.id, par.id]);
       }
     }
 
-    diaDosAnimais(this);
-    this.recursos.crescer(this);
-    diaDasConstrucoes(this);
-    diaDaEconomia(this);
+    if (this.cidade) diaDaCidade(this);
+    else {
+      diaDosAnimais(this);
+      this.recursos.crescer(this);
+      diaDasConstrucoes(this);
+      diaDaEconomia(this);
+    }
     if (this.diaDoAno === 1) this.mudarIdiomas();
     this.registrarDia();
     this.verificarMarcos();
@@ -543,6 +578,14 @@ export class Mundo {
     filho.maeId = mae.id;
     filho.paiId = pai?.id ?? 0;
     filho.larId = mae.larId;
+    if (mae.cid) {
+      filho.cid = novosDadosCidade();
+      filho.cid.casa = mae.cid.casa; filho.cid.apto = mae.cid.apto; filho.cid.lugar = mae.cid.casa;
+      filho.cid.religiao = mae.cid.religiao; filho.cid.fe = mae.cid.fe * 0.8;
+      filho.emCasa = true;
+      const casa = predioDe(this, mae.cid.casa);
+      if (casa) { filho.x = casa.portaX; filho.z = casa.portaZ; }
+    }
     filho.fome = 10;
     filho.lugarComidaX = mae.lugarComidaX; filho.lugarComidaZ = mae.lugarComidaZ;
     const reg = this.registro.get(filho.id)!;
@@ -571,7 +614,7 @@ export class Mundo {
   private mudarIdiomas(): void {
     const falados = new Set(this.pessoas.map((p) => p.idiomaNativo));
     for (const idi of this.idiomas.values()) {
-      if (!falados.has(idi.id)) continue;
+      if (!falados.has(idi.id) || idi.real) continue; // idiomas reais não mudam (em poucos anos)
       for (const k of CONCEITOS) if (this.rng.chance(this.cfg.mudancaIdiomaPorAno)) idi.palavras[k] = mudarPalavra(this.rng, idi.palavras[k], idi);
     }
   }
@@ -611,14 +654,14 @@ export class Mundo {
       if (p.conhece.has('troca')) troca++;
       if (p.conhece.has('moeda')) moeda++;
       if (p.conhece.has('conservacao')) conserv++;
-      conchas += p.conchas;
+      conchas += p.dinheiro;
       if (!p.larId && this.idadeAnos(p) >= 16) semTeto++;
       for (const t of TRACOS) pers[t] += p.p[t];
       for (const k of EMOCOES) em[k] += p.emocoes[k];
       falados.add(p.idiomaNativo);
       const lar = p.larId ? this.construcoes.get(p.larId) : undefined;
       const guardado = lar && lar.donoId === p.id && lar.guardado ? MATERIAIS.reduce((s, k) => s + lar.guardado[k] * this.economia.precos[k], 0) + lar.estoque : 0;
-      riqueza.push((this.rebanhoDe.get(p.id) ?? 0) * 5 + p.comida + p.conchas / this.economia.valorConcha + guardado + (lar && lar.donoId === p.id ? TIPOS[lar.tipo].nivel * 10 : 0));
+      riqueza.push((this.rebanhoDe.get(p.id) ?? 0) * 5 + p.comida + p.dinheiro / this.economia.valorConcha + guardado + (lar && lar.donoId === p.id ? TIPOS[lar.tipo].nivel * 10 : 0));
     }
     for (const t of TRACOS) pers[t] = +(pers[t] / n).toFixed(1);
     for (const k of EMOCOES) em[k] = +(em[k] / n).toFixed(1);
@@ -642,13 +685,33 @@ export class Mundo {
       trocas: this.economia.trocasHoje, sabemTroca: troca, sabemMoeda: moeda, sabemConservar: conserv, conchas,
       valorConcha: +this.economia.valorConcha.toFixed(2),
       precos: Object.fromEntries(Object.entries(this.economia.precos).map(([k, v]) => [k, +v.toFixed(2)])),
+      cidade: this.cidade ? this.estatisticasCidade(ps) : undefined,
     });
+  }
+
+  private estatisticasCidade(ps: Pessoa[]): NonNullable<RegistroDia['cidade']> {
+    const c = this.cidade!;
+    let renda = 0, adultos = 0, presos = 0, semTeto = 0, doentes = 0, pobres = 0;
+    for (const p of ps) {
+      const d = p.cid;
+      if (!d) continue;
+      if (this.idadeAnos(p) >= 18) { adultos++; renda += d.salario; if (p.dinheiro < this.cfg.aluguelMedio) pobres++; }
+      if (d.presoAte > this.minuto) presos++;
+      if (!d.casa) semTeto++;
+      if (d.doente > 0) doentes++;
+    }
+    return {
+      desemprego: +(taxaDesemprego(this) * 100).toFixed(1), rendaMedia: Math.round(renda / Math.max(1, adultos)), crimes: c.crimesHoje, presos, semTeto, doentes,
+      aprovacao: Math.round(c.aprovacao), caixa: Math.round(c.caixa), negocios: c.predios.filter((p) => !p.publico && p.aberto && p.donoId).length,
+      pobres: +((pobres / Math.max(1, adultos)) * 100).toFixed(1),
+      ...(() => { c.crimesHoje = 0; return {}; })(),
+    };
   }
 
   private verificarMarcos(): void {
     const pop = this.pessoas.length;
     for (const m of [500, 1000, 2500, 5000, 10000, 25000, 50000, 100000]) {
-      if (pop >= m && this.historico.length > 2) this.marco(`pop-${m}`, `A população chegou a ${m.toLocaleString('pt-BR')} pessoas.`);
+      if (pop >= m && this.historico.length > 2 && this.historico[0].populacao < m) this.marco(`pop-${m}`, `A população chegou a ${m.toLocaleString('pt-BR')} pessoas.`);
     }
     if (pop === 0) this.marco('extincao', 'A humanidade foi extinta.');
     const u = this.historico[this.historico.length - 1];
@@ -688,12 +751,20 @@ export class Mundo {
         this.arbustoQueimadoAte[i] = this.minuto + 60 * MINUTOS_POR_DIA;
       }
     }
+    if (this.cidade) {
+      for (const pr of this.cidade.predios) {
+        const d = Math.hypot(pr.x - x, pr.z - z);
+        if (d < r && pr.tipo !== 'parque' && pr.tipo !== 'praca') { pr.destruidoAte = this.minuto + 120 * MINUTOS_POR_DIA; pr.fogo = 0; this.mudouConstrucoes = true; for (const p of this.pessoas) if (p.cid?.casa === pr.id) { p.cid.casa = 0; p.cid.apto = 0; } }
+        else if (d < r * 2) iniciarIncendio(this, pr, 'atingido pelo meteoro');
+      }
+    }
     this.evento(`☄️ Um meteoro caiu do céu. ${mortos} pessoa(s) morreram.`, 'poder', [], x, z);
     this.limparMortos();
     return { mortos };
   }
 
   chuvaDeComida(x: number, z: number): void {
+    if (this.cidade) { poderDinheiro(this, x, z); return; }
     let restante = this.cfg.frutosChuvaDeComida;
     const raio = 45;
     const max = this.cfg.frutosMaxPorArbusto * 2;
@@ -724,7 +795,7 @@ export function bemEstar(p: Pessoa): number {
 }
 
 export function textoCausa(c: CausaMorte | string): string {
-  return ({ velhice: 'velhice', fome: 'fome', doenca: 'doença', cansaco: 'exaustão', violencia: 'violência', meteoro: 'meteoro' } as Record<string, string>)[c] ?? c;
+  return ({ velhice: 'velhice', fome: 'fome', doenca: 'doença', cansaco: 'exaustão', violencia: 'violência', meteoro: 'meteoro', incendio: 'incêndio', acidente: 'acidente' } as Record<string, string>)[c] ?? c;
 }
 
 /** Índice de Gini: 0 = todos têm igual; 1 = uma pessoa tem tudo. */

@@ -63,7 +63,7 @@ function comoPagar(m: Mundo, p: Pessoa, vendedor: Pessoa, valor: number, bemQuer
   const e = m.economia;
   if (p.conhece.has('moeda') && (vendedor.conhece.has('moeda') || vendedor.conhece.has('troca'))) {
     const q = Math.max(1, Math.ceil(valor * e.valorConcha));
-    if (p.conchas >= q) return { tipo: 'conchas', qtd: q };
+    if (p.dinheiro >= q) return { tipo: 'conchas', qtd: q };
   }
   const lar = larDe(m, p);
   if (bemQuer !== 'comida') {
@@ -157,7 +157,7 @@ function fecharNegocio(m: Mundo, p: Pessoa, v: Pessoa, larV: Construcao, bem: Be
   const larP = larDe(m, p);
 
   // quem compra paga…
-  if (pag.tipo === 'conchas') { p.conchas -= pag.qtd; v.conchas += pag.qtd; }
+  if (pag.tipo === 'conchas') { p.dinheiro -= pag.qtd; v.dinheiro += pag.qtd; }
   else if (pag.tipo === 'comida') {
     let falta = pag.qtd;
     const daMao = Math.min(p.comida, falta); p.comida -= daMao; falta -= daMao;
@@ -213,7 +213,7 @@ export function avaliarEconomia(m: Mundo, p: Pessoa, idade: number): { nota: num
   }
   // catar conchas: quem sabe que conchas valem algo (e quem é mais ganancioso)
   if (p.conhece.has('moeda') && e.conchasPraia >= 1) {
-    const nota = 4 + (100 - t.amabilidade) / 12 + t.abertura / 14 + (p.conchas < 5 ? 6 : 0);
+    const nota = 4 + (100 - t.amabilidade) / 12 + t.abertura / 14 + (p.dinheiro < 5 ? 6 : 0);
     if (!melhor || nota > melhor.nota) melhor = { nota, acao: () => { p.estado = 'juntando'; p.tarefa = 'catando conchas na praia'; p.alvoRecurso = -1; p.timer = 30; } };
   }
   return melhor;
@@ -230,7 +230,7 @@ export function agirJuntar(m: Mundo, p: Pessoa, vel: number): void {
     }
     if (!mover(m, p, vel) && (p.x - p.alvoX) ** 2 + (p.z - p.alvoZ) ** 2 > 4) return;
     // achar uma concha bonita é questão de sorte
-    if (m.economia.conchasPraia >= 1 && m.rng.chance(0.18)) { m.economia.conchasPraia -= 1; p.conchas += 1; }
+    if (m.economia.conchasPraia >= 1 && m.rng.chance(0.18)) { m.economia.conchasPraia -= 1; p.dinheiro += 1; }
     if (m.rng.chance(0.07) || m.economia.conchasPraia < 1) { p.estado = 'vagando'; p.tarefa = ''; p.alvoRecurso = -1; }
     return;
   }
@@ -275,7 +275,7 @@ export function diaDaEconomia(m: Mundo): void {
   e.conchasPraia = Math.min(2000, e.conchasPraia + m.cfg.conchasPorDia);
   // 3) preços voltam devagar ao normal; procura faz subir
   let conchas = 0, sabemMoeda = 0;
-  for (const p of m.pessoas) { conchas += p.conchas; if (p.conhece.has('moeda')) sabemMoeda++; }
+  for (const p of m.pessoas) { conchas += p.dinheiro; if (p.conhece.has('moeda')) sabemMoeda++; }
   for (const b of BENS) {
     const alvo = VALOR_BASE[b] * Math.min(3, 1 + e.procura[b] / Math.max(20, m.pessoas.length / 4));
     e.precos[b] = e.precos[b] * 0.95 + alvo * 0.05;
@@ -296,7 +296,7 @@ export function diaDaEconomia(m: Mundo): void {
     }
     if (!p.conhece.has('moeda') && p.conhece.has('troca') && e.totalTrocas >= m.cfg.trocasParaMoeda && m.rng.chance(0.002 * vontade)) {
       descobrirEco(m, p, 'moeda', 'teve a ideia de usar conchas raras da praia como "valor": todo mundo aceita, e fica fácil trocar qualquer coisa');
-      p.conchas += 10;
+      p.dinheiro += 10;
     }
   }
 }
