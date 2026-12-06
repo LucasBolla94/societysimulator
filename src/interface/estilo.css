@@ -293,6 +293,15 @@ kbd { background: rgba(255,255,255,0.12); border: 1px solid var(--borda); border
 
 /* modo Cidade × Gênese: mostra só o que vale para o modo atual */
 body.modo-cidade .so-genese, body:not(.modo-cidade) .so-cidade { display: none !important; }
+body:not(.modo-tsunami) .so-tsunami { display: none !important; }
+/* experimento tsunami */
+.contagem { font-size: 22px; font-weight: 700; text-align: center; margin: 2px 0 6px; }
+.contagem .r { display: block; font-size: 11px; font-weight: 400; }
+.barraAlerta { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #3d7bd9, #7ed957, #ffb347, #ef4b4b); position: relative; margin: 4px 0 8px; }
+.barraAlerta i { position: absolute; top: -3px; width: 3px; height: 14px; background: #fff; border-radius: 2px; box-shadow: 0 0 3px #000; }
+.relatorio div { font-size: 12px; margin: 3px 0; line-height: 1.35; }
+.obras { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 12px; margin: 6px 0; }
+.obras .ok { color: #7ed957; } .obras .nao { color: #ef6b6b; }
 #numerosCidade .prefeito { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 13px; }
 #numerosCidade .barraAprov { height: 6px; border-radius: 4px; background: rgba(255,255,255,0.1); overflow: hidden; margin-top: 2px; }
 #numerosCidade .barraAprov > div { height: 100%; background: linear-gradient(90deg, #ef6b6b, #ffd54a, #7ed957); }

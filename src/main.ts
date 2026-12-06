@@ -76,6 +76,7 @@ const telaConfig = iniciarTelaConfig(
 function comecar(m: Mundo): void {
   mundo = m;
   document.body.classList.toggle('modo-cidade', !!m.cidade);
+  document.body.classList.toggle('modo-tsunami', !!m.cidade?.tsunami);
   cena.montar(m);
   acumulado = 0;
   velocidade = 1;
@@ -338,6 +339,7 @@ function atualizarLegenda(): void {
   else if (m === 'fome') l.innerHTML = c('hsl(119,85%,50%)', 'Satisfeito') + c('hsl(0,85%,50%)', 'Faminto');
   else if (m === 'emocao') l.innerHTML = EMOCOES.map((k: NomeEmocao) => c(COR_EMOCAO[k], `${EMOJI[k]} ${NOME_EMOCAO[k]}`)).join('');
   else if (m === 'profissao') l.innerHTML = c('#1f3f8f', 'Polícia') + c('#c0392b', 'Bombeiro') + c('#ffffff', 'Saúde') + c('#7a5ad0', 'Professor') + c('#e07a1f', 'Operário') + c('#4f7fbf', 'Escritório') + c('#3c9a5b', 'Comércio') + c('#d4af37', 'Dono de negócio') + c('#6b4a2e', 'Desempregado') + c('#f0b450', 'Estudante') + c('#b0b0b0', 'Aposentado');
+  else if (m === 'alerta') l.innerHTML = c('hsl(216,85%,50%)', 'Acha bobagem') + c('hsl(108,85%,50%)', 'Um pouco preocupado(a)') + c('hsl(0,85%,50%)', 'Com muito medo');
   else if (m === 'renda') l.innerHTML = c('hsl(0,80%,45%)', 'Pouco dinheiro') + c('hsl(60,80%,45%)', 'Médio') + c('hsl(119,80%,45%)', 'Muito');
   else if (m === 'estado' && mundo?.cidade) l.innerHTML = c('#2f7fd0', 'Trabalhando') + c('#f0b450', 'Estudando') + c('#9a8a7a', 'Em casa') + c('#4b5fa8', 'Dormindo') + c('#bfc8d4', 'A caminho') + c('#3c9a5b', 'Compras') + c('#8a4fc0', 'Bar') + c('#7ed957', 'Passeando') + c('#ffffff', 'Igreja') + c('#d92b2b', 'Hospital') + c('#1f3f8f', 'Patrulha') + c('#e07a1f', 'Preso') + c('#ffd200', 'Protesto');
   else if (m === 'estado') l.innerHTML = c('#9fb4c8', 'Passeando') + c('#3fae3f', 'Comendo') + c('#e08a2e', 'Caçando') + c('#8d6e63', 'Domesticando') + c('#4b5fa8', 'Dormindo') + c('#1fb5c9', 'Construindo') + c('#2e7d32', 'Juntando') + c('#ff66cc', 'Negociando') + c('#f2d43a', 'Conversando') + c('#111111', 'Roubando') + c('#ff2020', 'Brigando') + c('#9b7fe0', 'Com medo');

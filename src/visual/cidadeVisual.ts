@@ -16,6 +16,7 @@ import type { Mundo } from '../simulacao/mundo';
 import { LUGARES, RUA, type EstadoCidade, type Predio, type TipoPredio } from '../simulacao/cidade';
 import { pintar } from './construcoesVisual';
 import { posicaoVisual } from './posicao';
+import { TsunamiVisual } from './tsunamiVisual';
 
 // ------------------------------------------------------------
 // MATERIAL COM JANELAS (shader): janelas desenhadas pela posição no mundo,
@@ -90,6 +91,7 @@ export class CidadeVisual {
   private lampadas: THREE.InstancedMesh;
   private matLampada: THREE.MeshBasicMaterial;
   private rotulos: { sprite: THREE.Sprite; pr: Predio; chave: string }[] = [];
+  private tsunami?: TsunamiVisual;
   private ultimo = 0;
   private assinatura = '';
   private m4 = new THREE.Matrix4();
@@ -129,6 +131,7 @@ export class CidadeVisual {
       poste.setMatrixAt(k, this.m4); this.lampadas.setMatrixAt(k, this.m4); k++;
     }
     this.grupo.add(this.carros, this.chamas, this.fumaca, poste, this.lampadas);
+    if (c.tsunami) { this.tsunami = new TsunamiVisual(m, this.chao); this.grupo.add(this.tsunami.grupo); }
     m.mudouConstrucoes = true;
   }
 
@@ -388,6 +391,7 @@ export class CidadeVisual {
   atualizar(m: Mundo, alpha: number, agora: number, camera: THREE.Camera, mostrarPlacas: boolean): void {
     const c = m.cidade!;
     const h = m.hora;
+    this.tsunami?.atualizar(m, agora);
     this.noite.value = h >= 18.5 || h < 6 ? 1 : h > 17.5 ? (h - 17.5) : h < 7 ? 1 - (h - 6) : 0;
     this.matLampada.color.set(this.noite.value > 0.3 ? 0xfff2b0 : 0x444444);
     // prédios: só refaz quando algo muda (incêndio, falência, reconstrução…)
@@ -395,7 +399,7 @@ export class CidadeVisual {
       this.ultimo = agora;
       m.mudouConstrucoes = false;
       let ass = '';
-      for (const pr of c.predios) ass += `${pr.aberto ? 1 : 0}${pr.destruidoAte >= 0 ? 1 : 0}${pr.nome.length},`;
+      for (const pr of c.predios) ass += `${pr.aberto ? 1 : 0}${pr.destruidoAte >= 0 ? 1 : 0}${pr.nome.length}${pr.andares},`;
       if (ass !== this.assinatura) { this.assinatura = ass; this.reconstruirPredios(); }
     }
     // carros: pessoas a caminho de carro (viatura azul, caminhão vermelho)

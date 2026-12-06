@@ -5,7 +5,8 @@ import { Mundo, type Evento, type RegistroDia } from '../simulacao/mundo';
 import { TIPOS } from '../simulacao/construcoes';
 import { BENS, EMOJI_BEM, NOME_BEM } from '../simulacao/economia';
 import type { TipoConstrucao } from '../simulacao/entidades';
-import { NOME_PLATAFORMA, PROFISSOES } from '../simulacao/cidade';
+import { NOME_PLATAFORMA, PROFISSOES, predioDe } from '../simulacao/cidade';
+import { NOME_OBRA, alertaMedio, anosRestantes, emRisco, fracaoQueAcredita } from '../simulacao/tsunami';
 import { NOME_DIA, diaSemana } from '../simulacao/vidaCidade';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -22,7 +23,7 @@ export function atualizarNumeros(m: Mundo): void {
   const r = m.historico[m.historico.length - 1];
   if (!r) return;
   const c = m.mortesPorCausa;
-  const causas = ([['velhice', c.velhice], ['fome', c.fome], ['violência', c.violencia], ['doença', c.doenca], ['incêndio', c.incendio], ['meteoro', c.meteoro]] as const)
+  const causas = ([['velhice', c.velhice], ['fome', c.fome], ['violência', c.violencia], ['doença', c.doenca], ['incêndio', c.incendio], ['tsunami', c.tsunami], ['meteoro', c.meteoro]] as const)
     .filter(([, v]) => v > 0).map(([k, v]) => `${k} ${v}`).join(' · ');
   const emo = EMOCOES.map((k) => `<span title="${NOME_EMOCAO[k]} média">${EMOJI[k]}${Math.round(r.emocoes[k])}</span>`).join(' ');
   const itens: [string, string, string?][] = [
@@ -45,6 +46,7 @@ export function atualizarNumeros(m: Mundo): void {
     `<div style="grid-column: 1 / -1"><div class="r">Emoções (média)</div><div class="n pequeno">${emo}</div></div>`;
 
   if (m.cidade) numerosCidade(m, r);
+  if (m.cidade?.tsunami) numerosTsunami(m);
 
   // economia
   const e = m.economia;
@@ -120,6 +122,40 @@ function numerosCidade(m: Mundo, r: RegistroDia): void {
     ${alertas.map((a) => `<div class="alerta">${a}</div>`).join('')}`;
 }
 
+function numerosTsunami(m: Mundo): void {
+  const c = m.cidade!, t = c.tsunami!;
+  const el = $('numerosTsunami');
+  const alerta = alertaMedio(m);
+  const acreditam = Math.round(fracaoQueAcredita(m) * 100);
+  const restam = anosRestantes(m);
+  const pref = m.porId.get(c.prefeitoId);
+  const prev = Math.round((c.politica.prevencao ?? 0) * 100);
+  let risco = 0, casas = 0;
+  for (const p of m.pessoas) { const pr = predioDe(m, p.cid?.casa ?? 0); if (!pr) continue; casas++; if (emRisco(m, pr)) risco++; }
+  const sim = (b: boolean, txt: string) => `<span class="${b ? 'ok' : 'nao'}">${b ? '✔' : '✘'} ${txt}</span>`;
+  const contagem = t.fase === 'espera'
+    ? `⏳ ${restam >= 1 ? `${restam.toFixed(1)} anos` : `${Math.ceil((t.chegada - m.minuto) / 1440)} dias`}<span class="r">até o tsunami (previsão: onda de ${t.estimativa[0]}–${t.estimativa[1]} m)</span>`
+    : t.fase === 'alarme' ? '🚨 ALARME! FUJAM!<span class="r">a onda chega em minutos</span>'
+    : t.fase === 'onda' ? `🌊 A ONDA CHEGOU<span class="r">${t.alturaReal} m · ${t.mortos} morte(s) até agora</span>`
+    : `📋 Experimento concluído<span class="r">onda de ${t.alturaReal} m no ano ${Math.floor(t.chegada / 1440 / m.cfg.diasPorAno) + 1}</span>`;
+  el.innerHTML = `
+    <div class="contagem">${contagem}</div>
+    ${t.fase === 'espera' || t.fase === 'alarme' ? `
+    <div class="r">Medo médio do povo: <b>${Math.round(alerta)}</b>/100 · <b>${acreditam}%</b> levam a sério</div>
+    <div class="barraAlerta"><i style="left:${Math.round(alerta)}%"></i></div>
+    <div class="r">🏛️ ${pref ? `${pref.nome} ${pref.sobrenome}` : '—'} põe <b>${prev}%</b> da verba livre na proteção${t.plano.length && prev > 0 ? ` (${t.plano.map((o) => NOME_OBRA[o]).join(' → ')})` : ''}</div>
+    <div class="obras">
+      ${sim(t.sirenes, 'Sirenes de alerta')}<span></span>
+      ${sim(t.preparo >= 0.5, 'Treino de evacuação')}<span>${Math.round(t.preparo * 100)}%</span>
+      ${sim(t.muro >= t.estimativa[1], 'Muro de contenção')}<span>${t.muro.toFixed(1)} m${t.muroMeta > t.muro ? ` / meta ${t.muroMeta.toFixed(1)}` : ''}</span>
+      ${sim(risco === 0, 'Ninguém morando na área de risco')}<span>${risco} de ${casas}</span>
+    </div>
+    <div class="r">🏠 Realocadas pela prefeitura: ${t.realocados} famílias · mudaram sozinhas: ${t.mudaramSozinhos} · 🧳 foram embora: ${t.emigrados} pessoas</div>
+    <div class="r">💰 Gasto com proteção: R$ ${fmt(Math.round(t.gasto))}</div>
+    <div class="r" style="margin-top:4px">A faixa vermelha no chão mostra até onde a água pode chegar. Ninguém controla o povo: eles votam e decidem sozinhos.</div>`
+    : `<div class="relatorio">${t.relatorio.map((l) => `<div>${l}</div>`).join('')}</div>`}`;
+}
+
 const SERIES: Record<string, Serie[]> = {
   populacao: [{ nome: 'Pessoas', cor: '#ffb347', valor: (r) => r.populacao }],
   cidade_emprego: [
@@ -137,6 +173,11 @@ const SERIES: Record<string, Serie[]> = {
   ],
   cidade_politica: [{ nome: 'Aprovação %', cor: '#ffd54a', valor: (r) => r.cidade?.aprovacao ?? 0 }],
   cidade_caixa: [{ nome: 'Caixa (R$)', cor: '#7fc8ff', valor: (r) => r.cidade?.caixa ?? 0 }],
+  tsunami: [
+    { nome: 'Alerta médio (0–100)', cor: '#ef6b6b', valor: (r) => r.cidade?.alerta ?? 0 },
+    { nome: 'Acreditam %', cor: '#ffb347', valor: (r) => r.cidade?.acreditam ?? 0 },
+    { nome: 'Muro (m × 5)', cor: '#b0b0b0', valor: (r) => (r.cidade?.muro ?? 0) * 5 },
+  ],
   economia: [
     { nome: 'Trocas/dia', cor: '#ffb347', valor: (r) => r.trocas ?? 0 },
     { nome: 'Sabem trocar %', cor: '#7ed957', valor: (r) => ((r.sabemTroca ?? 0) / Math.max(1, r.populacao)) * 100 },
@@ -203,7 +244,7 @@ export function desenharGrafico(m: Mundo): void {
       pontos[k].push(soma / n);
     });
   }
-  const fixo100 = tipo === 'bemestar' || tipo === 'personalidade' || tipo === 'emocoes' || tipo === 'cidade_politica';
+  const fixo100 = tipo === 'bemestar' || tipo === 'personalidade' || tipo === 'emocoes' || tipo === 'cidade_politica' || tipo === 'tsunami';
   let max = fixo100 ? 100 : 1;
   if (!fixo100) for (const ps of pontos) for (const v of ps) max = Math.max(max, v);
   const L = 34, B = 16, T = 16;
