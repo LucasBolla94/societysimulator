@@ -12,6 +12,16 @@ import { emocaoDominante, COR_EMOCAO } from '../simulacao/emocoes';
 import { MATERIAIS, type Material } from '../simulacao/entidades';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { pintar } from './construcoesVisual';
+import { posicaoVisual } from './posicao';
+import type { Profissao } from '../simulacao/entidades';
+
+const UNIFORME: Partial<Record<Profissao, number>> = { policial: 0x1f3f8f, bombeiro: 0xc0392b, medico: 0xf4f4f4, enfermeiro: 0x9fd8d0, operario: 0xe07a1f, cozinheiro: 0xf4f4f4, garcom: 0x222222, religioso: 0x2a2a2a };
+export const COR_PROFISSAO: Partial<Record<Profissao, number>> = {
+  crianca: 0xffd84a, estudante: 0xf0b450, universitario: 0xe08a2e, aposentado: 0xb0b0b0, desempregado: 0x6b4a2e, 'do-lar': 0xc8a0d0,
+  vendedor: 0x3c9a5b, caixa: 0x3c9a5b, padeiro: 0xe8d6a8, farmaceutico: 0x2fae8a, cozinheiro: 0xf4f4f4, garcom: 0x444444, bartender: 0x8a4fc0,
+  operario: 0xe07a1f, gerente: 0x2f4f7f, analista: 0x4f7fbf, professor: 0x7a5ad0, medico: 0xffffff, enfermeiro: 0x9fd8d0, policial: 0x1f3f8f,
+  bombeiro: 0xc0392b, prefeito: 0xffd700, servidor: 0x7f8f9f, religioso: 0x2a2a2a, empresario: 0xd4af37,
+};
 
 /** O que a pessoa está fazendo com as mãos: golpear (machado, picareta, martelo, enxada) ou abaixar (colher, catar). */
 function gestoTrabalho(p: Pessoa): 'golpe' | 'abaixar' | null {
@@ -39,7 +49,7 @@ function geometriasCarga(): Record<Material, THREE.BufferGeometry> {
 }
 
 export type ModoCor =
-  | 'natural' | 'sexo' | 'idade' | 'fome' | 'estado' | 'emocao' | 'povo' | 'idioma'
+  | 'natural' | 'sexo' | 'idade' | 'fome' | 'estado' | 'emocao' | 'povo' | 'idioma' | 'profissao' | 'renda'
   | 'amabilidade' | 'extroversao' | 'abertura' | 'responsabilidade' | 'instabilidade';
 
 const COR_ESTADO: Record<string, number> = {
@@ -47,6 +57,10 @@ const COR_ESTADO: Record<string, number> = {
   socializando: 0xf2d43a, 'seguindo-mae': 0xd99be0, domesticando: 0x8d6e63, pastoreando: 0xa1887f,
   roubando: 0x111111, brigando: 0xff2020, consolando: 0xff9ec7, isolado: 0x5b7fd1, 'com-medo': 0x9b7fe0,
   construindo: 0x1fb5c9, 'indo-casa': 0x6d4c41, juntando: 0x2e7d32, trocando: 0xff66cc,
+  trabalhando: 0x2f7fd0, estudando: 0xf0b450, 'em-casa': 0x9a8a7a, comprando: 0x3c9a5b, almocando: 0xe0a030, 'no-bar': 0x8a4fc0,
+  passeando: 0x7ed957, 'na-igreja': 0xffffff, visitando: 0xff9ec7, 'no-hospital': 0xd92b2b, preso: 0xe07a1f, 'a-caminho': 0xbfc8d4,
+  patrulhando: 0x1f3f8f, 'apagando-fogo': 0xff5a1f, 'procurando-emprego': 0x6b4a2e, assaltando: 0x111111, fugindo: 0xff2020,
+  protestando: 0xffd200, 'fazendo-campanha': 0xd4af37,
 };
 
 const PELE = [new THREE.Color(0xf6dcc0), new THREE.Color(0xd9a77a), new THREE.Color(0xa86f45), new THREE.Color(0x5c3a24)];
@@ -166,7 +180,8 @@ export class Personagens {
 
     for (let i = 0; i < n; i++) {
       const p = m.pessoas[i];
-      const x = p.px + (p.x - p.px) * alpha, z = p.pz + (p.z - p.pz) * alpha;
+      const [x, z, angRota] = posicaoVisual(p, alpha);
+      if (angRota !== null) p.direcao = angRota; // vira nas esquinas suavemente
       const idade = m.idadeAnos(p);
       const esc = 0.42 + 0.58 * Math.min(1, idade / 16);
       const y = t.altura(x, z);
@@ -188,7 +203,7 @@ export class Personagens {
         this.v.set(x, y, z);
       }
       // dormindo dentro de casa: não aparece
-      const vis = p.emCasa ? 0 : esc;
+      const vis = p.emCasa || (p.cid?.deCarro && p.cid.rota) ? 0 : esc; // de carro: quem aparece é o carro
       this.base.compose(this.v, this.q.setFromEuler(this.e), this.s.set(vis, vis, vis));
 
       // ---- animação: andar, brigar, conversar ----
@@ -270,7 +285,18 @@ export class Personagens {
   private corRoupa(p: Pessoa, idade: number): THREE.Color {
     const c = this.c1;
     switch (this.modoCor) {
-      case 'natural': return c.setHSL(p.roupa, 0.42, 0.42);
+      case 'natural': {
+        // na cidade: uniforme de quem está trabalhando (polícia, bombeiro, saúde, fábrica)
+        const u = p.cid && (p.estado === 'trabalhando' || p.estado === 'patrulhando' || p.estado === 'apagando-fogo' || p.cid.chamado) ? UNIFORME[p.cid.profissao] : undefined;
+        if (u !== undefined) return c.set(u);
+        if (p.estado === 'preso') return c.set(0xe07a1f);
+        return c.setHSL(p.roupa, 0.42, 0.42);
+      }
+      case 'profissao': return c.set(p.cid ? COR_PROFISSAO[p.cid.profissao] ?? 0xaaaaaa : 0xaaaaaa);
+      case 'renda': {
+        const v = Math.min(1, Math.log10(Math.max(1, p.dinheiro)) / 5);
+        return c.setHSL(0.33 * v, 0.8, 0.45);
+      }
       case 'sexo': return c.set(p.sexo === 'M' ? 0x3d7bd9 : 0xd94f70);
       case 'idade': return c.setHSL(0.6 - Math.min(1, idade / 80) * 0.6, 0.75, 0.5);
       case 'fome': return c.setHSL(0.33 * (1 - p.fome / 100), 0.85, 0.5);

@@ -14,7 +14,7 @@
       <div class="cartao-config">
         <div class="topo-config">
           <div>
-            <h1>🌍 Society Simulator <span class="versao">v0.4</span></h1>
+            <h1>🌍 Society Simulator <span class="versao">v0.5</span></h1>
             <p class="sub">Configure o mundo, aperte play e observe uma sociedade nascer.</p>
           </div>
           <label class="botao-arquivo" data-dica="Abre um arquivo .json que você salvou antes">📂 Carregar mundo salvo<input id="arquivoMundo" type="file" accept=".json" /></label>
@@ -24,8 +24,9 @@
           <button data-aba="inicio" class="ativo">🏁 Início</button>
           <button data-aba="mundo">🗺️ Mundo</button>
           <button data-aba="pessoas">👥 Pessoas</button>
-          <button data-aba="animais">🐄 Animais</button>
-          <button data-aba="construcoes">🏠 Construções</button>
+          <button data-aba="animais" class="so-genese">🐄 Animais</button>
+          <button data-aba="construcoes" class="so-genese">🏠 Construções</button>
+          <button data-aba="cidade" class="so-cidade">🏙️ Cidade</button>
           <button data-aba="regras">⚖️ Regras</button>
           <button data-aba="avancado">⚙️ Avançado</button>
         </nav>
@@ -38,7 +39,7 @@
               <label>Modo
                 <select data-cfg="modo">
                   <option value="genese">Gênese (do zero)</option>
-                  <option value="era-moderna" disabled>Era Moderna (em breve)</option>
+                  <option value="era-moderna">Cidade de hoje (Era Moderna)</option>
                 </select>
               </label>
               <label>Seed (número do mundo) <span class="dica">— mesmo número = mesmo mundo</span>
@@ -128,6 +129,49 @@
           </div>
         </div>
 
+        <div class="aba-conteudo escondido" data-aba="cidade">
+          <div class="duas-colunas">
+            <section>
+              <h3>A cidade</h3>
+              <label>Nome da cidade <span class="dica">(vazio = sorteia)</span><input data-cfg="nomeCidade" type="text" placeholder="Ex.: Nova Itaré" /></label>
+              <label>Quarteirões por lado <span class="dica">(0 = automático pela população)</span><input data-cfg="quadras" type="number" min="0" max="40" /></label>
+              <label>Idiomas
+                <select data-cfg="idiomasEraModerna">
+                  <option value="reais">Idiomas reais (português, inglês, espanhol, francês)</option>
+                  <option value="inventados">Idiomas inventados</option>
+                </select>
+              </label>
+              <label>Idioma da cidade
+                <select data-cfg="idiomaCidade">
+                  <option value="pt">Português</option><option value="en">Inglês</option><option value="es">Espanhol</option><option value="fr">Francês</option>
+                </select>
+              </label>
+              <label>Imigrantes (falam outro idioma) <output data-out="imigrantes" data-fmt="pct"></output><input data-cfg="imigrantes" type="range" min="0" max="0.7" step="0.01" /></label>
+              <h3>Religiões (proporção)</h3>
+              <label>⛪ Católica <output data-out="religioes.catolica" data-fmt="pct"></output><input data-cfg="religioes.catolica" type="range" min="0" max="1" step="0.01" /></label>
+              <label>✝️ Evangélica <output data-out="religioes.evangelica" data-fmt="pct"></output><input data-cfg="religioes.evangelica" type="range" min="0" max="1" step="0.01" /></label>
+              <label>🛕 Budista <output data-out="religioes.budista" data-fmt="pct"></output><input data-cfg="religioes.budista" type="range" min="0" max="1" step="0.01" /></label>
+              <label>Sem religião <output data-out="religioes.nenhuma" data-fmt="pct"></output><input data-cfg="religioes.nenhuma" type="range" min="0" max="1" step="0.01" /></label>
+            </section>
+            <section>
+              <h3>Dinheiro</h3>
+              <label>Salário mínimo (R$/mês) <input data-cfg="salarioMinimo" type="number" min="100" max="50000" step="50" /></label>
+              <label>Preço de uma refeição em casa (R$) <input data-cfg="precoComida" type="number" min="1" max="500" /></label>
+              <label>Aluguel médio (R$/mês) <input data-cfg="aluguelMedio" type="number" min="0" max="50000" step="50" /></label>
+              <label>Imposto no começo <output data-out="impostoInicial" data-fmt="pct"></output><input data-cfg="impostoInicial" type="range" min="0" max="0.5" step="0.01" /></label>
+              <label>Desemprego no começo <output data-out="desempregoInicial" data-fmt="pct"></output><input data-cfg="desempregoInicial" type="range" min="0" max="0.6" step="0.01" /></label>
+              <label>Famílias com carro <output data-out="familiasComCarro" data-fmt="pct"></output><input data-cfg="familiasComCarro" type="range" min="0" max="1" step="0.01" /></label>
+              <h3>Acontecimentos</h3>
+              <label>Anos entre eleições <input data-cfg="anosEntreEleicoes" type="number" min="1" max="10" /></label>
+              <label>Chance de incêndio <output data-out="chanceIncendio" data-fmt="x"></output><input data-cfg="chanceIncendio" type="range" min="0" max="5" step="0.1" /></label>
+              <label>Chance de doença <output data-out="chanceDoenca" data-fmt="x"></output><input data-cfg="chanceDoenca" type="range" min="0" max="5" step="0.1" /></label>
+              <label class="check"><input data-cfg="permitirCorrupcao" type="checkbox" /> Políticos podem ser corruptos</label>
+              <label class="check"><input data-cfg="permitirProtestos" type="checkbox" /> Podem acontecer protestos</label>
+              <p class="dica">Roubos e brigas ficam na aba ⚖️ Regras. Dica: em 1x, 1 dia na cidade dura 8 minutos (aba Início).</p>
+            </section>
+          </div>
+        </div>
+
         <div class="aba-conteudo escondido" data-aba="regras">
           <div class="duas-colunas">
             <section>
@@ -200,11 +244,15 @@
           <div class="titulo-caixa"><span>📊 Números</span><span class="seta">▾</span></div>
           <div class="corpo"><div id="numeros"></div></div>
         </div>
-        <div class="caixa" data-caixa="construcoes">
+        <div class="caixa so-cidade" data-caixa="cidade">
+          <div class="titulo-caixa"><span>🏙️ Cidade</span><span class="seta">▾</span></div>
+          <div class="corpo"><div id="numerosCidade"></div></div>
+        </div>
+        <div class="caixa so-genese" data-caixa="construcoes">
           <div class="titulo-caixa"><span>🏠 Construções</span><span class="seta">▾</span></div>
           <div class="corpo"><div id="numerosConstrucoes"></div></div>
         </div>
-        <div class="caixa" data-caixa="economia">
+        <div class="caixa so-genese" data-caixa="economia">
           <div class="titulo-caixa"><span>💰 Economia</span><span class="seta">▾</span></div>
           <div class="corpo"><div id="numerosEconomia"></div></div>
         </div>
@@ -213,6 +261,12 @@
           <div class="corpo">
             <select id="selGrafico">
               <option value="populacao">População</option>
+              <option value="cidade_emprego" class="so-cidade">Cidade: desemprego e pobreza</option>
+              <option value="cidade_renda" class="so-cidade">Cidade: salário médio</option>
+              <option value="cidade_crime" class="so-cidade">Cidade: crimes e presos</option>
+              <option value="cidade_saude" class="so-cidade">Cidade: doentes e sem-teto</option>
+              <option value="cidade_politica" class="so-cidade">Cidade: aprovação do prefeito</option>
+              <option value="cidade_caixa" class="so-cidade">Cidade: dinheiro da prefeitura</option>
               <option value="construcoes">Casas e obras</option>
               <option value="economia">Trocas e dinheiro</option>
               <option value="precos">Preços (em comida)</option>
@@ -259,8 +313,12 @@
       <div class="grupo-ferr">
         <button data-ferramenta="inspecionar" class="ativo" data-dica="Clique numa pessoa para ver a ficha (6)">🔍<span class="rotulo"> Ver</span></button>
         <button data-ferramenta="meteoro" data-dica="Clique no mapa: um meteoro cai ali (7)">☄️<span class="rotulo"> Meteoro</span></button>
-        <button data-ferramenta="comida" data-dica="Clique no mapa: chove comida ali (8)">🍎<span class="rotulo"> Comida</span></button>
+        <button data-ferramenta="comida" data-dica="Clique no mapa: chove comida ali (8) · na cidade: chove dinheiro">🍎<span class="rotulo"> Comida</span></button>
         <button data-ferramenta="emocao" data-dica="Clique no mapa: espalha uma emoção (9)">✨<span class="rotulo"> Emoção</span></button>
+        <button data-ferramenta="incendio" class="so-cidade" data-dica="Clique num prédio: começa um incêndio">🔥<span class="rotulo"> Incêndio</span></button>
+        <button data-ferramenta="doenca" class="so-cidade" data-dica="Clique no mapa: um vírus novo infecta quem está perto (passa nas conversas)">🦠<span class="rotulo"> Vírus</span></button>
+        <button id="btnCrise" class="so-cidade" data-dica="Crise econômica: as empresas vendem bem menos por 6 meses">📉<span class="rotulo"> Crise</span></button>
+        <button id="btnEleicao" class="so-cidade" data-dica="Eleição antecipada: daqui a 7 dias">🗳️<span class="rotulo"> Eleição</span></button>
         <select id="selEmocaoPoder" data-dica="Qual emoção a onda espalha">
           <option value="felicidade">😊 felicidade</option><option value="raiva">😠 raiva</option><option value="medo">😨 medo</option>
           <option value="tristeza">😢 tristeza</option><option value="curiosidade">🤔 curiosidade</option><option value="amor">❤️ amor</option>
@@ -278,6 +336,8 @@
           <option value="natural">Natural</option>
           <option value="emocao">Emoção do momento</option>
           <option value="estado">O que está fazendo</option>
+          <option value="profissao">Profissão (cidade)</option>
+          <option value="renda">Dinheiro (cidade)</option>
           <option value="povo">Povo</option>
           <option value="idioma">Idioma</option>
           <option value="sexo">Sexo</option>
@@ -298,6 +358,7 @@
           <label><input type="checkbox" id="mostrarNomes" checked /> Nomes dos acompanhados</label>
           <label><input type="checkbox" id="mostrarLegenda" checked /> Legenda de cores</label>
           <label><input type="checkbox" id="mostrarLinhaTempo" checked /> Linha do tempo</label>
+          <label class="so-cidade"><input type="checkbox" id="mostrarPlacas" checked /> Nomes dos lugares</label>
         </div>
       </div>
       <span class="separador"></span>

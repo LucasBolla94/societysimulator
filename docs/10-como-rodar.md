@@ -39,6 +39,8 @@ npm run lab -- --anos 50
 | Ir até um acontecimento | clicar num ponto da **linha do tempo** (embaixo) ou numa linha da **📜 História** |
 | Esconder um painel | botão **◀ / ▶** do lado dele; clicar no título de uma caixa fecha só ela |
 | Ver uma pessoa | ferramenta 🔍 e clicar nela |
+| Ver um prédio (cidade) | ferramenta 🔍 e clicar no prédio: dono, caixa, funcionários, moradores, quem está lá dentro |
+| Ferramentas da cidade | 🔥 Incêndio, 🦠 Vírus, 📉 Crise, 🗳️ Eleição (só aparecem no modo Cidade) |
 | Meteoro / chuva de comida | escolher a ferramenta e clicar no mapa |
 | Pular tempo | ⏩ Avançar N anos/dias → Ir |
 | Esconder a interface (modo limpo para gravar no OBS) | tecla **H** |

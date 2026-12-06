@@ -4,6 +4,7 @@
 // ============================================================
 
 import { Aleatorio } from './aleatorio';
+import { FRASES_REAIS, type CodigoIdioma } from './idiomasReais';
 
 /** Coisas que as pessoas precisam dizer. A lista cresce com as descobertas. */
 export const CONCEITOS = [
@@ -21,6 +22,7 @@ export interface Idioma {
   consoantes: string[];
   vogais: string[];
   criadoNoMinuto: number;
+  real?: CodigoIdioma; // idioma do mundo real (modo Cidade): frases de verdade, não muda com o tempo
 }
 
 const CONSOANTES = ['k', 't', 'p', 'm', 'n', 's', 'l', 'r', 'v', 'd', 'g', 'b', 'z', 'h', 'j'];
@@ -127,7 +129,9 @@ function distancia(a: string, b: string): number {
 // ------------------------------------------------------------
 export type Assunto =
   | 'cumprimento' | 'comida' | 'pedir' | 'agradecer' | 'reclamar' | 'consolar' | 'desabafar'
-  | 'namorar' | 'ensinar' | 'curiosidade' | 'medo' | 'briga' | 'alegria' | 'filho' | 'leite';
+  | 'namorar' | 'ensinar' | 'curiosidade' | 'medo' | 'briga' | 'alegria' | 'filho' | 'leite'
+  // assuntos da cidade
+  | 'trabalho' | 'dinheiro' | 'cidade' | 'politica' | 'campanha' | 'protesto';
 
 const FRASES: Record<Assunto, { conceitos: string[]; traducao: string }[]> = {
   cumprimento: [{ conceitos: ['oi', 'amigo'], traducao: 'Olá, amigo!' }, { conceitos: ['oi'], traducao: 'Oi!' }],
@@ -145,6 +149,12 @@ const FRASES: Record<Assunto, { conceitos: string[]; traducao: string }[]> = {
   alegria: [{ conceitos: ['bom', 'feliz', 'nos'], traducao: 'Que dia bom!' }, { conceitos: ['feliz', 'eu'], traducao: 'Estou feliz!' }],
   filho: [{ conceitos: ['filho', 'bom'], traducao: 'Meu filho é lindo.' }],
   leite: [{ conceitos: ['leite', 'dar', 'voce'], traducao: 'Quer leite?' }],
+  trabalho: [{ conceitos: ['eu', 'criar', 'ruim'], traducao: 'Hoje o trabalho foi puxado.' }, { conceitos: ['ruim', 'nao'], traducao: 'Meu chefe é chato.' }, { conceitos: ['bom', 'feliz', 'eu'], traducao: 'Ganhei um aumento!' }],
+  dinheiro: [{ conceitos: ['nao', 'dar', 'fome'], traducao: 'O dinheiro não dá até o fim do mês.' }, { conceitos: ['ruim', 'ruim'], traducao: 'Está tudo caro demais!' }, { conceitos: ['eu', 'triste', 'nao', 'criar'], traducao: 'Perdi meu emprego…' }],
+  cidade: [{ conceitos: ['perigo', 'ali'], traducao: 'Esta rua está perigosa.' }, { conceitos: ['olha', 'perigo'], traducao: 'Viu o incêndio?' }, { conceitos: ['novo', 'povo'], traducao: 'A cidade está mudando.' }],
+  politica: [{ conceitos: ['eu', '{alvo}', 'sim'], traducao: 'Vou votar em {alvo}.' }, { conceitos: ['povo', 'ruim'], traducao: 'Político é tudo igual.' }],
+  campanha: [{ conceitos: ['voce', 'eu', 'sim'], traducao: 'Vote em mim!' }, { conceitos: ['nos', 'criar', 'novo'], traducao: 'Juntos vamos mudar esta cidade!' }],
+  protesto: [{ conceitos: ['ir', 'nao', 'vem'], traducao: 'Fora, prefeito!' }, { conceitos: ['nos', 'criar', 'sim'], traducao: 'Queremos emprego!' }],
 };
 
 export interface Frase {
@@ -153,7 +163,11 @@ export interface Frase {
 }
 
 export function montarFrase(rng: Aleatorio, idi: Idioma, assunto: Assunto, alvo = ''): Frase {
-  const f = rng.escolher(FRASES[assunto]);
+  const i = rng.inteiro(0, FRASES[assunto].length - 1);
+  const f = FRASES[assunto][i];
+  const traducao = f.traducao.replace('{alvo}', alvo);
+  if (idi.real === 'pt') return { texto: traducao, traducao: '' };
+  if (idi.real) return { texto: (FRASES_REAIS[idi.real][assunto][i] ?? FRASES_REAIS[idi.real][assunto][0]).replace('{alvo}', alvo), traducao };
   const palavras = f.conceitos.map((c) => (c === '{alvo}' ? alvo : idi.palavras[c] ?? '…'));
   let texto = palavras.join(' ');
   texto = texto.charAt(0).toUpperCase() + texto.slice(1);

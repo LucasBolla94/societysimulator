@@ -75,6 +75,22 @@ export class Minimapa {
     const px = (x: number) => this.ox + (x / T + 0.5) * this.lado;
     const py = (z: number) => this.oy + (z / T + 0.5) * this.lado;
 
+    // cidade: ruas e prédios
+    const c = m.cidade;
+    if (c) {
+      ctx.strokeStyle = 'rgba(60,62,68,0.9)';
+      ctx.lineWidth = Math.max(1, (c.RUA / T) * this.lado * 0.7);
+      ctx.beginPath();
+      for (const x of c.ruasX) { ctx.moveTo(px(x), py(-c.L)); ctx.lineTo(px(x), py(c.L)); }
+      for (const z of c.ruasZ) { ctx.moveTo(px(-c.L), py(z)); ctx.lineTo(px(c.L), py(z)); }
+      ctx.stroke();
+      const cores: Record<string, string> = { casa: '#e8d6b8', predio: '#c9b8a0', escritorio: '#8fb0d0', fabrica: '#a59a8c', parque: '#5aa04a', praca: '#d8d2c4', hospital: '#ffffff', delegacia: '#3f6fcf', bombeiros: '#e04030', escola: '#f0b450', universidade: '#e0c080', prefeitura: '#fff3c0', igreja: '#f2ead8', templo: '#c0392b' };
+      for (const pr of c.predios) {
+        ctx.fillStyle = pr.fogo > 0 ? '#ff5a1f' : pr.destruidoAte >= 0 ? '#222' : !pr.aberto ? '#777' : cores[pr.tipo] ?? '#d9483b';
+        const w = Math.max(1, (pr.w / T) * this.lado), h = Math.max(1, (pr.d / T) * this.lado);
+        ctx.fillRect(px(pr.x) - w / 2, py(pr.z) - h / 2, w, h);
+      }
+    }
     // construções
     for (const o of m.construcoes.values()) {
       ctx.fillStyle = !o.pronta ? '#ffd54a' : o.tipo === 'fogueira' ? '#ff5a2a' : o.abandonada ? '#777' : o.comunitaria ? '#ff9f43' : '#8a5a2b';
