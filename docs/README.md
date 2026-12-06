@@ -25,6 +25,7 @@ Esta pasta é a **memória do projeto**. Regra de ouro: **se decidimos algo, fic
 | 16 | [Emoções](16-emocoes.md) | As 6 emoções, a ciência por trás e as reações em cadeia |
 | 17 | [Construções](17-construcoes.md) | Como as obras funcionam, o que existe e ideias por época |
 | 18 | [Economia](18-economia.md) | Guardar, conservar, trocar e o surgimento do dinheiro (conchas) |
+| 19 | [Modo Cidade](19-cidades.md) | Cidades de hoje: rotina, trabalho, aluguel, crime, incêndios, saúde, eleições |
 
 ## Pastas
 

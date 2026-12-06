@@ -64,7 +64,17 @@ Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
 - [x] Economia: guardar materiais, comida que estraga, conservar, **troca** e **moeda (conchas)**, preços e inflação
 - [x] Barras de rolagem bonitas
 
-## Depois da 0.4: épocas e experimentos ⬜
+## Versão 0.5 ✅ — Modo Cidade (decisão 0015)
+- [x] Cidade gerada pela seed: ruas com nome, casas, prédios, comércio, escritórios, fábricas, serviços, parques
+- [x] Famílias com casa/apartamento, profissões, salários, escolaridade, religião, carro, idiomas reais e imigrantes
+- [x] Rotina: trabalho por turnos, escola, almoço, compras, bar, parque, igreja, visitas, dormir
+- [x] Economia: salário, aluguel, despejo, negócios que abrem e quebram, desemprego, serviço público
+- [x] Crime e polícia (patrulha, viatura, prisão), incêndios e bombeiros (resgates), doenças, epidemia e hospital
+- [x] Política: eleições com campanha, aprovação, corrupção, impeachment e protestos
+- [x] Visual: prédios com janelas que acendem à noite, lojas com toldo, carros, viaturas, caminhões de bombeiro, fogo, placas
+- [x] Ficha de prédio (dono, caixa, funcionários, moradores, quem está lá dentro)
+
+## Depois da 0.5: épocas e experimentos ⬜
 - Gerador de **cidades aleatórias por época** (pré-história → moderna) ([15](15-cidades-e-epocas.md))
 - **Ferramentas de experimento**: controle × teste, repetições, medidores sociais, "injetar" pessoa ([14](14-psicologia-e-experimentos.md))
 - Cenários prontos de teorias clássicas (Caverna dos Ladrões, Tragédia dos Comuns…)

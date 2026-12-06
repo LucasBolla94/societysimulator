@@ -58,7 +58,14 @@ society simulator/
 
 ## Status
 
-🟢 **Versão 0.4** jogável:
+🟢 **Versão 0.5** jogável — **🏙️ Modo Cidade (Era Moderna)**:
+- Cidades de hoje geradas pela seed: ruas, casas, prédios, lojas, escritórios, fábricas, escola, hospital, polícia, bombeiros, prefeitura, igrejas, parques
+- Rotina de verdade: trabalho, escola, compras, bar, igreja, visitas; a pé ou de carro
+- Salário, aluguel, despejo, falências, desemprego, crime e polícia, incêndios e bombeiros, epidemias, eleições, corrupção e protestos
+- Idiomas reais (português, inglês, espanhol, francês) e imigrantes
+- Ver [docs/19-cidades.md](docs/19-cidades.md)
+
+Da versão 0.4:
 - **Teclado:** W A S D move a câmera, espaço pausa, 1–5 mudam a velocidade
 - **Casas com limite** de moradores e **ampliações** que custam materiais
 - **Famílias com sobrenome**, lista ⭐ agrupada por povo e família
