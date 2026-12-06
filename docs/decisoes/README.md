@@ -19,6 +19,7 @@ Cada decisão importante do projeto, numerada. **Nunca apague uma decisão**: se
 | 0013 | [Versão 0.3: tempo, construções e interface](0013-versao-0-3.md) | ✅ |
 | 0014 | [Versão 0.4: teclado, casas com limite, famílias e economia](0014-versao-0-4.md) | ✅ |
 | 0015 | [Modo Cidade (Era Moderna)](0015-modo-cidade.md) | ✅ |
+| 0016 | [Experimento: tsunami anunciado](0016-experimento-tsunami.md) | ✅ |
 
 ## Modelo para uma nova decisão
 
