@@ -74,7 +74,16 @@ Objetivo: um mundo 3D onde pessoas e animais vivem e morrem sozinhos.
 - [x] Visual: prédios com janelas que acendem à noite, lojas com toldo, carros, viaturas, caminhões de bombeiro, fogo, placas
 - [x] Ficha de prédio (dono, caixa, funcionários, moradores, quem está lá dentro)
 
-## Depois da 0.5: épocas e experimentos ⬜
+## Versão 0.6 ✅ — Experimento: tsunami anunciado (decisão 0016)
+- [x] Cidade na costa (praia a leste, morro a oeste) e preset de 500 pessoas com ano de 60 dias
+- [x] "Alerta" de cada pessoa: confiança na ciência, desconto do futuro, esquecimento, notícias, céticos, conversas (Deffuant), escola e família
+- [x] Decisões livres: mudar de bairro, ir embora, protestar, votar, fugir no alarme
+- [x] Plataforma "Proteger do Tsunami", candidato ativista, verba e plano de obras do prefeito
+- [x] Obras: sirenes, treinos de evacuação, muro de contenção, realocação (e verticalização)
+- [x] A onda em 3D, área de risco no chão, relatório final, cor "medo do tsunami", gráfico
+- [x] Correções: eleições com vários candidatos, bebês em anos curtos, empregos crescendo, ajuda após desastres
+
+## Depois da 0.6: épocas e experimentos ⬜
 - Gerador de **cidades aleatórias por época** (pré-história → moderna) ([15](15-cidades-e-epocas.md))
 - **Ferramentas de experimento**: controle × teste, repetições, medidores sociais, "injetar" pessoa ([14](14-psicologia-e-experimentos.md))
 - Cenários prontos de teorias clássicas (Caverna dos Ladrões, Tragédia dos Comuns…)

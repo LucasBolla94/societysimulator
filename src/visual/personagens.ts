@@ -49,7 +49,7 @@ function geometriasCarga(): Record<Material, THREE.BufferGeometry> {
 }
 
 export type ModoCor =
-  | 'natural' | 'sexo' | 'idade' | 'fome' | 'estado' | 'emocao' | 'povo' | 'idioma' | 'profissao' | 'renda'
+  | 'natural' | 'sexo' | 'idade' | 'fome' | 'estado' | 'emocao' | 'povo' | 'idioma' | 'profissao' | 'renda' | 'alerta'
   | 'amabilidade' | 'extroversao' | 'abertura' | 'responsabilidade' | 'instabilidade';
 
 const COR_ESTADO: Record<string, number> = {
@@ -297,6 +297,7 @@ export class Personagens {
         const v = Math.min(1, Math.log10(Math.max(1, p.dinheiro)) / 5);
         return c.setHSL(0.33 * v, 0.8, 0.45);
       }
+      case 'alerta': { const a = (p.cid?.alerta ?? 0) / 100; return c.setHSL(0.6 - a * 0.6, 0.85, 0.5); }
       case 'sexo': return c.set(p.sexo === 'M' ? 0x3d7bd9 : 0xd94f70);
       case 'idade': return c.setHSL(0.6 - Math.min(1, idade / 80) * 0.6, 0.75, 0.5);
       case 'fome': return c.setHSL(0.33 * (1 - p.fome / 100), 0.85, 0.5);

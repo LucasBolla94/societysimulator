@@ -15,7 +15,7 @@ export class Terreno {
   /**
    * @param plano metade do lado de um quadrado plano no meio da ilha (para a cidade). 0 = ilha natural.
    */
-  constructor(tamanho: number, seed: number, resolucao = 160, readonly plano = 0) {
+  constructor(tamanho: number, seed: number, resolucao = 160, readonly plano = 0, readonly costa = false) {
     this.tamanho = tamanho;
     this.resolucao = resolucao;
     this.passo = tamanho / (resolucao - 1);
@@ -39,6 +39,17 @@ export class Terreno {
           const t = Math.min(1, Math.max(0, fora / 60));
           const suave = t * t * (3 - 2 * t);
           h = 1.2 * (1 - suave) + Math.max(h, fora < 120 ? 1.2 : h) * suave;
+          if (costa) {
+            // cidade na costa: a leste vira praia e mar; a oeste sobe um morro (o lugar seguro)
+            if (x > plano - 6) {
+              const p = x - (plano - 6);
+              const praia = p < 14 ? 1.2 - p * 0.07 : 0.22 - (p - 14) * 0.35;
+              h = Math.min(h, praia + n * (p > 20 ? 1.5 : 0));
+            } else if (x < -plano) {
+              const p = -plano - x;
+              h = Math.max(h, 1.2 + Math.min(1, p / 50) ** 1.3 * 26 + n * 3);
+            }
+          }
         }
         this.alturas[j * resolucao + i] = h;
       }

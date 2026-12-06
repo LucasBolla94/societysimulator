@@ -14,7 +14,7 @@
       <div class="cartao-config">
         <div class="topo-config">
           <div>
-            <h1>🌍 Society Simulator <span class="versao">v0.5</span></h1>
+            <h1>🌍 Society Simulator <span class="versao">v0.6</span></h1>
             <p class="sub">Configure o mundo, aperte play e observe uma sociedade nascer.</p>
           </div>
           <label class="botao-arquivo" data-dica="Abre um arquivo .json que você salvou antes">📂 Carregar mundo salvo<input id="arquivoMundo" type="file" accept=".json" /></label>
@@ -168,6 +168,12 @@
               <label class="check"><input data-cfg="permitirCorrupcao" type="checkbox" /> Políticos podem ser corruptos</label>
               <label class="check"><input data-cfg="permitirProtestos" type="checkbox" /> Podem acontecer protestos</label>
               <p class="dica">Roubos e brigas ficam na aba ⚖️ Regras. Dica: em 1x, 1 dia na cidade dura 8 minutos (aba Início).</p>
+              <h3>🌊 Experimento: tsunami anunciado</h3>
+              <label class="check"><input data-cfg="tsunamiAtivo" type="checkbox" /> Cidade na costa: os cientistas avisam que um tsunami vai chegar</label>
+              <label>Daqui a quantos anos <input data-cfg="tsunamiAnos" type="number" min="1" max="200" /></label>
+              <label>Altura prevista da onda (metros) <input data-cfg="tsunamiAltura" type="number" min="2" max="40" step="0.5" /></label>
+              <label>Certeza dos cientistas <output data-out="tsunamiCerteza" data-fmt="pct"></output><input data-cfg="tsunamiCerteza" type="range" min="0.1" max="1" step="0.05" /></label>
+              <p class="dica">Ninguém é obrigado a nada: o povo acredita (ou não), vota em quem quiser, muda de bairro ou vai embora. O prefeito decide se gasta com sirenes, treinos, muro e realocação. Dica: use "Dias por ano" (aba Mundo) curto para ver os 50 anos passarem mais rápido.</p>
             </section>
           </div>
         </div>
@@ -240,6 +246,10 @@
     <aside id="painel" class="lateral esquerda escondido">
       <button class="puxador" data-lado="painel" data-dica="Mostrar / esconder painel">◀</button>
       <div class="rolagem">
+        <div class="caixa so-tsunami" data-caixa="tsunami">
+          <div class="titulo-caixa"><span>🌊 Experimento Tsunami</span><span class="seta">▾</span></div>
+          <div class="corpo"><div id="numerosTsunami"></div></div>
+        </div>
         <div class="caixa" data-caixa="numeros">
           <div class="titulo-caixa"><span>📊 Números</span><span class="seta">▾</span></div>
           <div class="corpo"><div id="numeros"></div></div>
@@ -267,6 +277,7 @@
               <option value="cidade_saude" class="so-cidade">Cidade: doentes e sem-teto</option>
               <option value="cidade_politica" class="so-cidade">Cidade: aprovação do prefeito</option>
               <option value="cidade_caixa" class="so-cidade">Cidade: dinheiro da prefeitura</option>
+              <option value="tsunami" class="so-tsunami">Tsunami: medo do povo e muro</option>
               <option value="construcoes">Casas e obras</option>
               <option value="economia">Trocas e dinheiro</option>
               <option value="precos">Preços (em comida)</option>
@@ -338,6 +349,7 @@
           <option value="estado">O que está fazendo</option>
           <option value="profissao">Profissão (cidade)</option>
           <option value="renda">Dinheiro (cidade)</option>
+          <option value="alerta" class="so-tsunami">Medo do tsunami</option>
           <option value="povo">Povo</option>
           <option value="idioma">Idioma</option>
           <option value="sexo">Sexo</option>

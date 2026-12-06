@@ -26,6 +26,7 @@ Esta pasta é a **memória do projeto**. Regra de ouro: **se decidimos algo, fic
 | 17 | [Construções](17-construcoes.md) | Como as obras funcionam, o que existe e ideias por época |
 | 18 | [Economia](18-economia.md) | Guardar, conservar, trocar e o surgimento do dinheiro (conchas) |
 | 19 | [Modo Cidade](19-cidades.md) | Cidades de hoje: rotina, trabalho, aluguel, crime, incêndios, saúde, eleições |
+| 20 | [Experimento: tsunami anunciado](20-experimento-tsunami.md) | A cidade sabe que em 50 anos um tsunami vem: o povo decide o que fazer |
 
 ## Pastas
 

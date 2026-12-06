@@ -66,6 +66,12 @@ export interface DadosCidade {
   vitimaAte: number; // assaltado recentemente (medo da rua)
   chamado: number; // policial: pessoa que está perseguindo · bombeiro: prédio em chamas
   ficha: number; // vezes que foi preso
+  /** Experimento tsunami: 0–100, quanto acredita no aviso e se preocupa (0 = acha bobagem). */
+  alerta?: number;
+  /** Na hora do alarme decidiu fugir para o morro. */
+  fugiu?: boolean;
+  /** Refúgio da fuga: [prédio (0 = morro), x, z, até quando fica]. */
+  refugio?: number[];
 }
 
 // ------------------------------------------------------------

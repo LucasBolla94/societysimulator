@@ -58,7 +58,14 @@ society simulator/
 
 ## Status
 
-🟢 **Versão 0.5** jogável — **🏙️ Modo Cidade (Era Moderna)**:
+🟢 **Versão 0.6** jogável — **🌊 Experimento: tsunami anunciado**:
+- Preset de 500 pessoas numa cidade na costa: os cientistas avisam que em 50 anos um tsunami vai chegar
+- Ninguém é controlado: o povo acredita (ou não), conversa, vota, protesta, muda de bairro ou vai embora
+- O prefeito eleito decide se gasta com sirenes, treinos, muro de contenção e realocação
+- No dia marcado a onda chega e o painel mostra o relatório do experimento
+- Ver [docs/20-experimento-tsunami.md](docs/20-experimento-tsunami.md)
+
+Da versão 0.5 — **🏙️ Modo Cidade (Era Moderna)**:
 - Cidades de hoje geradas pela seed: ruas, casas, prédios, lojas, escritórios, fábricas, escola, hospital, polícia, bombeiros, prefeitura, igrejas, parques
 - Rotina de verdade: trabalho, escola, compras, bar, igreja, visitas; a pé ou de carro
 - Salário, aluguel, despejo, falências, desemprego, crime e polícia, incêndios e bombeiros, epidemias, eleições, corrupção e protestos

@@ -35,7 +35,7 @@ function linha(m: Mundo): string {
   const e = r.emocoes;
   if (r.cidade) {
     const k = r.cidade, c = m.cidade!;
-    return `${m.textoData().padEnd(16)} | pop ${String(r.populacao).padStart(5)} | 😊${e.felicidade.toFixed(0)} 😠${e.raiva.toFixed(0)} 😨${e.medo.toFixed(0)} 😢${e.tristeza.toFixed(0)} | desemprego ${k.desemprego}% pobres ${k.pobres}% salário R$${k.rendaMedia} | negócios ${k.negocios} (faliram ${c.falenciasTotal}, abriram ${c.aberturasTotal}) | crimes ${m.totalRoubos} presos ${k.presos} brigas ${m.totalBrigas} | doentes ${k.doentes} sem casa ${k.semTeto} | prefeitura R$${k.caixa} aprovação ${k.aprovacao}% eleições ${c.eleicoes} | incêndios ${c.incendiosTotal}`;
+    return `${m.textoData().padEnd(16)} | pop ${String(r.populacao).padStart(5)} | 😊${e.felicidade.toFixed(0)} 😠${e.raiva.toFixed(0)} 😨${e.medo.toFixed(0)} 😢${e.tristeza.toFixed(0)} | desemprego ${k.desemprego}% pobres ${k.pobres}% salário R$${k.rendaMedia} | negócios ${k.negocios} (faliram ${c.falenciasTotal}, abriram ${c.aberturasTotal}) | crimes ${m.totalRoubos} presos ${k.presos} brigas ${m.totalBrigas} | doentes ${k.doentes} sem casa ${k.semTeto} | prefeitura R$${k.caixa} aprovação ${k.aprovacao}% eleições ${c.eleicoes} | incêndios ${c.incendiosTotal}${c.tsunami ? ` | fome† ${m.mortesPorCausa.fome} | 🌊 alerta ${k.alerta} acreditam ${k.acreditam}% prefeito ${Math.round((c.politica.prevencao ?? 0) * 100)}% muro ${c.tsunami.muro.toFixed(1)}m sirenes ${c.tsunami.sirenes ? 'sim' : 'não'} treino ${Math.round(c.tsunami.preparo * 100)}% realocados ${c.tsunami.realocados} mudaram ${c.tsunami.mudaramSozinhos} foram embora ${c.tsunami.emigrados}` : ''}`;
   }
   return `${m.textoData().padEnd(16)} | pop ${String(r.populacao).padStart(5)} | vacas ${String(r.vacas).padStart(4)} ovelhas ${String(r.ovelhas).padStart(4)} dom ${String(r.domesticados).padStart(4)} | fome ${r.fomeMedia.toFixed(0).padStart(2)} | 😊${e.felicidade.toFixed(0)} 😠${e.raiva.toFixed(0)} 🤔${e.curiosidade.toFixed(0)} 😨${e.medo.toFixed(0)} 😢${e.tristeza.toFixed(0)} ❤️${e.amor.toFixed(0)} | roubos ${m.totalRoubos} brigas ${m.totalBrigas} | idiomas ${r.idiomasVivos} | domest. ${r.sabemDomesticar} | casas ${r.casas} obras ${r.obras} sem teto ${r.semTeto} | adobe ${r.sabemAdobe} pedra ${r.sabemAlvenaria}`;
 }
@@ -81,6 +81,13 @@ function resumo(r: Resultado): void {
   console.log(`  Maior geração: ${m.maiorGeracao} | desigualdade ${m.historico.at(-1)!.desigualdade}`);
   const dps = r.dias / r.segundos;
   console.log(`  Tempo real: ${r.segundos.toFixed(1)} s (${dps.toFixed(1)} dias por segundo ≈ ${(dps * m.cfg.segundosPorDia).toFixed(0)}x)`);
+  const t = m.cidade?.tsunami;
+  if (t) {
+    console.log('  🌊 EXPERIMENTO TSUNAMI:');
+    for (const l of t.relatorio.length ? t.relatorio : [`(a onda ainda não chegou: faltam ${((t.chegada - m.minuto) / 1440 / m.cfg.diasPorAno).toFixed(1)} anos)`]) console.log(`   ${l}`);
+    console.log('  Acontecimentos do experimento:');
+    for (const e of m.eventos.filter((e) => /🔬|🌊|🚨|😨|📋|🧱|🏛️|📢/.test(e.texto))) console.log(`   - ${m.textoData(e.minuto)}: ${e.texto}`);
+  }
   console.log('  Marcos:');
   for (const e of m.eventos.filter((e) => e.tipo !== 'poder').slice(0, 25)) console.log(`   - ${m.textoData(e.minuto)}: ${e.texto}`);
   console.log(`  CSV: ${salvarCSV(r)}`);

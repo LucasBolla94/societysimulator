@@ -29,6 +29,11 @@ function secaoCidade(m: Mundo, p: Pessoa): string {
   if (!d.casa && m.idadeAnos(p) >= 16) situacao.push('🛏️ Sem casa');
   if (d.vitimaAte > m.minuto) situacao.push('😨 Foi assaltado(a) há pouco');
   if (d.ficha) situacao.push(`📁 Já foi preso(a) ${d.ficha} vez(es)`);
+  if (c.tsunami && d.alerta !== undefined) {
+    const a = Math.round(d.alerta);
+    const txt = a >= 75 ? 'com muito medo do tsunami' : a >= 50 ? 'leva o aviso do tsunami a sério' : a >= 25 ? 'acha que o tsunami ainda está longe' : 'acha que o tsunami é bobagem';
+    situacao.push(`🌊 ${txt} (${a}/100)${d.fugiu ? ' · <b>fugindo!</b>' : ''}`);
+  }
   if (c.prefeitoId === p.id) situacao.push(`🏛️ Prefeito(a) · ${NOME_PLATAFORMA[c.plataforma]} · aprovação ${Math.round(c.aprovacao)}%`);
   const cand = c.candidatos.find((k) => k.id === p.id);
   if (cand && c.campanhaDesde >= 0) situacao.push(`🗳️ Candidato(a): ${NOME_PLATAFORMA[cand.plataforma]}`);

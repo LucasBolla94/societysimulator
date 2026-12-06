@@ -22,6 +22,9 @@ npm run build
 
 # 4. Modo Laboratório (sem gráfico, ver docs/09)
 npm run lab -- --anos 50
+
+# 5. Experimento do tsunami sem gráfico (~8 min): relatório no fim
+npm run lab -- --preset cidade_tsunami --anos 53 --seed 42
 ```
 
 ## Controles
