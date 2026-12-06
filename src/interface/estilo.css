@@ -290,3 +290,11 @@ kbd { background: rgba(255,255,255,0.12); border: 1px solid var(--borda); border
 #numerosEconomia .n.pequeno, #numerosConstrucoes .n.pequeno { font-size: 14px; }
 .cab-povo .qtd, .cab-familia .qtd { color: var(--fraco); font-weight: 400; font-size: 11px; }
 #acompanhados { max-height: 40vh; }
+
+/* modo Cidade × Gênese: mostra só o que vale para o modo atual */
+body.modo-cidade .so-genese, body:not(.modo-cidade) .so-cidade { display: none !important; }
+#numerosCidade .prefeito { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 13px; }
+#numerosCidade .barraAprov { height: 6px; border-radius: 4px; background: rgba(255,255,255,0.1); overflow: hidden; margin-top: 2px; }
+#numerosCidade .barraAprov > div { height: 100%; background: linear-gradient(90deg, #ef6b6b, #ffd54a, #7ed957); }
+#numerosCidade .alerta { color: #ff8a65; font-size: 12px; margin-top: 4px; }
+#relogio .diaSemana { color: var(--destaque); margin-right: 4px; }

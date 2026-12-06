@@ -5,20 +5,24 @@ import { Mundo, type Evento, type RegistroDia } from '../simulacao/mundo';
 import { TIPOS } from '../simulacao/construcoes';
 import { BENS, EMOJI_BEM, NOME_BEM } from '../simulacao/economia';
 import type { TipoConstrucao } from '../simulacao/entidades';
+import { NOME_PLATAFORMA, PROFISSOES } from '../simulacao/cidade';
+import { NOME_DIA, diaSemana } from '../simulacao/vidaCidade';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const fmt = (n: number) => Math.round(n).toLocaleString('pt-BR');
 
 export function atualizarRelogio(m: Mundo): void {
   const h = Math.floor(m.hora), min = Math.floor((m.hora - h) * 60);
-  $('relogio').textContent = `${m.ehNoite ? '🌙' : '☀️'} Ano ${m.ano} · Dia ${m.diaDoAno} · ${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+  const hora = `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+  if (m.cidade) { $('relogio').innerHTML = `${m.ehNoite ? '🌙' : '☀️'} <span class="diaSemana">${NOME_DIA[diaSemana(m)]}</span> Ano ${m.ano} · Dia ${m.diaDoAno} · ${hora}`; return; }
+  $('relogio').textContent = `${m.ehNoite ? '🌙' : '☀️'} Ano ${m.ano} · Dia ${m.diaDoAno} · ${hora}`;
 }
 
 export function atualizarNumeros(m: Mundo): void {
   const r = m.historico[m.historico.length - 1];
   if (!r) return;
   const c = m.mortesPorCausa;
-  const causas = ([['velhice', c.velhice], ['fome', c.fome], ['violência', c.violencia], ['doença', c.doenca], ['meteoro', c.meteoro]] as const)
+  const causas = ([['velhice', c.velhice], ['fome', c.fome], ['violência', c.violencia], ['doença', c.doenca], ['incêndio', c.incendio], ['meteoro', c.meteoro]] as const)
     .filter(([, v]) => v > 0).map(([k, v]) => `${k} ${v}`).join(' · ');
   const emo = EMOCOES.map((k) => `<span title="${NOME_EMOCAO[k]} média">${EMOJI[k]}${Math.round(r.emocoes[k])}</span>`).join(' ');
   const itens: [string, string, string?][] = [
@@ -35,9 +39,12 @@ export function atualizarNumeros(m: Mundo): void {
     ['🍖 Fome média', r.fomeMedia.toFixed(0)],
     ['🧬 Geração', String(m.maiorGeracao)],
   ];
+  if (m.cidade) itens.splice(6, 3); // na cidade não há vacas nem ovelhas
   $('numeros').innerHTML =
     itens.map(([k, v, extra]) => `<div><div class="r">${k}</div><div class="n">${v}</div>${extra ? `<div class="r">${extra}</div>` : ''}</div>`).join('') +
     `<div style="grid-column: 1 / -1"><div class="r">Emoções (média)</div><div class="n pequeno">${emo}</div></div>`;
+
+  if (m.cidade) numerosCidade(m, r);
 
   // economia
   const e = m.economia;
@@ -77,8 +84,59 @@ export function atualizarNumeros(m: Mundo): void {
 
 // ---------------- gráfico ----------------
 type Serie = { nome: string; cor: string; valor: (r: RegistroDia) => number };
+function numerosCidade(m: Mundo, r: RegistroDia): void {
+  const c = m.cidade!;
+  const k = r.cidade;
+  if (!k) return;
+  const pref = m.porId.get(c.prefeitoId);
+  const contagem: Record<string, number> = {};
+  for (const p of m.pessoas) if (p.cid) contagem[p.cid.profissao] = (contagem[p.cid.profissao] ?? 0) + 1;
+  const prof = (x: keyof typeof PROFISSOES) => `${PROFISSOES[x].emoji} ${fmt(contagem[x] ?? 0)}`;
+  const diasEleicao = Math.max(0, Math.ceil((c.proximaEleicao - m.minuto) / 1440));
+  const alertas: string[] = [];
+  if (c.caixa < 0) alertas.push('💸 Prefeitura sem dinheiro: salários atrasando');
+  if (c.protestoAte > m.minuto) alertas.push('📢 Protesto acontecendo na Praça Central');
+  if (c.epidemiaAte > m.minuto) alertas.push('🦠 Epidemia em andamento');
+  if (c.crisesAte > m.minuto) alertas.push('📉 Crise econômica');
+  const fogo = c.predios.filter((p) => p.fogo > 0).length;
+  if (fogo) alertas.push(`🔥 ${fogo} prédio(s) pegando fogo`);
+  $('numerosCidade').innerHTML = `
+    <div class="prefeito">🏛️ <div><b>${pref ? `${pref.nome} ${pref.sobrenome}` : '—'}</b> <span class="r">prefeito(a) · ${NOME_PLATAFORMA[c.plataforma]}</span>
+      <div class="r">Aprovação ${Math.round(c.aprovacao)}% · imposto ${Math.round(c.politica.imposto * 100)}% · ${c.campanhaDesde >= 0 ? `🗳️ eleição em ${diasEleicao} dia(s)` : `próxima eleição em ${diasEleicao} dias`}</div>
+      <div class="barraAprov"><div style="width:${Math.round(c.aprovacao)}%"></div></div></div></div>
+    <div class="grade2">
+      <div><div class="r">💼 Desemprego</div><div class="n">${k.desemprego}%</div></div>
+      <div><div class="r">💵 Salário médio (adultos)</div><div class="n pequeno">R$ ${fmt(k.rendaMedia)}</div></div>
+      <div><div class="r">🪙 Pobres (pouco dinheiro)</div><div class="n pequeno">${k.pobres}%</div></div>
+      <div><div class="r">🏦 Caixa da prefeitura</div><div class="n pequeno">R$ ${fmt(c.caixa)}</div></div>
+      <div><div class="r">🏪 Negócios abertos</div><div class="n pequeno">${fmt(k.negocios)} <span class="r">(${c.falenciasTotal} faliram, ${c.aberturasTotal} abriram)</span></div></div>
+      <div><div class="r">🚔 Presos agora</div><div class="n pequeno">${fmt(k.presos)} <span class="r">(${c.presosTotal} prisões)</span></div></div>
+      <div><div class="r">🤒 Doentes</div><div class="n pequeno">${fmt(k.doentes)}</div></div>
+      <div><div class="r">🛏️ Sem casa</div><div class="n pequeno">${fmt(k.semTeto)}</div></div>
+      <div><div class="r">🔥 Incêndios</div><div class="n pequeno">${fmt(c.incendiosTotal)}</div></div>
+      <div><div class="r">🗳️ Eleições</div><div class="n pequeno">${fmt(c.eleicoes)}</div></div>
+    </div>
+    <div class="tipos" style="margin-top:6px">${(['policial', 'bombeiro', 'medico', 'professor', 'operario', 'analista', 'empresario', 'desempregado', 'aposentado', 'estudante'] as const).map((x) => `<span class="chip" title="${PROFISSOES[x].nome}">${prof(x)}</span>`).join('')}</div>
+    ${alertas.map((a) => `<div class="alerta">${a}</div>`).join('')}`;
+}
+
 const SERIES: Record<string, Serie[]> = {
   populacao: [{ nome: 'Pessoas', cor: '#ffb347', valor: (r) => r.populacao }],
+  cidade_emprego: [
+    { nome: 'Desemprego %', cor: '#ef6b6b', valor: (r) => r.cidade?.desemprego ?? 0 },
+    { nome: 'Pobres %', cor: '#ffb347', valor: (r) => r.cidade?.pobres ?? 0 },
+  ],
+  cidade_renda: [{ nome: 'Salário médio (R$)', cor: '#7ed957', valor: (r) => r.cidade?.rendaMedia ?? 0 }],
+  cidade_crime: [
+    { nome: 'Crimes no dia', cor: '#ef6b6b', valor: (r) => r.cidade?.crimes ?? 0 },
+    { nome: 'Presos', cor: '#e07a1f', valor: (r) => r.cidade?.presos ?? 0 },
+  ],
+  cidade_saude: [
+    { nome: 'Doentes', cor: '#ef6b6b', valor: (r) => r.cidade?.doentes ?? 0 },
+    { nome: 'Sem casa', cor: '#9fb4c8', valor: (r) => r.cidade?.semTeto ?? 0 },
+  ],
+  cidade_politica: [{ nome: 'Aprovação %', cor: '#ffd54a', valor: (r) => r.cidade?.aprovacao ?? 0 }],
+  cidade_caixa: [{ nome: 'Caixa (R$)', cor: '#7fc8ff', valor: (r) => r.cidade?.caixa ?? 0 }],
   economia: [
     { nome: 'Trocas/dia', cor: '#ffb347', valor: (r) => r.trocas ?? 0 },
     { nome: 'Sabem trocar %', cor: '#7ed957', valor: (r) => ((r.sabemTroca ?? 0) / Math.max(1, r.populacao)) * 100 },
@@ -145,7 +203,7 @@ export function desenharGrafico(m: Mundo): void {
       pontos[k].push(soma / n);
     });
   }
-  const fixo100 = tipo === 'bemestar' || tipo === 'personalidade' || tipo === 'emocoes';
+  const fixo100 = tipo === 'bemestar' || tipo === 'personalidade' || tipo === 'emocoes' || tipo === 'cidade_politica';
   let max = fixo100 ? 100 : 1;
   if (!fixo100) for (const ps of pontos) for (const v of ps) max = Math.max(max, v);
   const L = 34, B = 16, T = 16;

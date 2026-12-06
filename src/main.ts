@@ -11,11 +11,12 @@ import { Cena, type Formato, type ModoCor } from './visual/cena';
 import { Gravador, baixar } from './visual/gravador';
 import { iniciarTelaConfig } from './interface/configuracao';
 import { aoClicarNaHistoria, atualizarHistoria, atualizarNumeros, atualizarRelogio, desenharGrafico } from './interface/painel';
-import { desenharFicha, type AcoesFicha } from './interface/ficha';
+import { desenharFicha, desenharFichaPredio, type AcoesFicha } from './interface/ficha';
 import { Avisos, desenharAcompanhados, exportarAcompanhados } from './interface/acompanhados';
 import { LinhaTempo, Minimapa } from './interface/mapa';
 import { ativarDicas, ativarRecolhiveis, cursorEmoji } from './interface/dicas';
 import type { Evento } from './simulacao/mundo';
+import { poderCrise, poderEleicaoJa, poderEpidemia, poderIncendio } from './simulacao/vidaCidade';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -25,7 +26,7 @@ let mundo: Mundo | null = null;
 let velocidade = 1;
 let pausado = false;
 let acumulado = 0;
-type Ferramenta = 'inspecionar' | 'meteoro' | 'comida' | 'emocao';
+type Ferramenta = 'inspecionar' | 'meteoro' | 'comida' | 'emocao' | 'incendio' | 'doenca';
 let ferramenta: Ferramenta = 'inspecionar' as Ferramenta;
 let avancando: { alvoMinuto: number; inicioMinuto: number; cancelar: boolean; avisos: number } | null = null;
 let ultimoPainel = 0;
@@ -74,6 +75,7 @@ const telaConfig = iniciarTelaConfig(
 
 function comecar(m: Mundo): void {
   mundo = m;
+  document.body.classList.toggle('modo-cidade', !!m.cidade);
   cena.montar(m);
   acumulado = 0;
   velocidade = 1;
@@ -146,7 +148,7 @@ $('btnMaisDevagar').addEventListener('click', () => mudarVelocidade(-1));
 $('btnMaisRapido').addEventListener('click', () => mudarVelocidade(1));
 
 // ---------------- ferramentas ----------------
-const CURSOR: Record<Ferramenta, string> = { inspecionar: '', meteoro: cursorEmoji('☄️'), comida: cursorEmoji('🍎'), emocao: cursorEmoji('✨') };
+const CURSOR: Record<Ferramenta, string> = { inspecionar: '', meteoro: cursorEmoji('☄️'), comida: cursorEmoji('🍎'), emocao: cursorEmoji('✨'), incendio: cursorEmoji('🔥'), doenca: cursorEmoji('🦠') };
 function escolherFerramenta(f: Ferramenta): void {
   ferramenta = f;
   document.querySelectorAll<HTMLElement>('#ferramentas button[data-ferramenta]').forEach((o) => o.classList.toggle('ativo', o.dataset.ferramenta === f));
@@ -196,6 +198,16 @@ ligar('mostrarEmocoes', (v) => (cena.rotulos.mostrarEmocoes = v));
 ligar('mostrarNomes', (v) => (cena.rotulos.mostrarNomes = v));
 ligar('mostrarLegenda', (v) => $('legenda').classList.toggle('escondido', !v));
 ligar('mostrarLinhaTempo', (v) => $('linhaTempo').classList.toggle('escondido', !v));
+ligar('mostrarPlacas', (v) => (cena.mostrarPlacas = v));
+$('btnCrise').addEventListener('click', () => { if (mundo?.cidade) { poderCrise(mundo); atualizarHistoria(mundo); } });
+$('btnEleicao').addEventListener('click', () => { if (mundo?.cidade) { poderEleicaoJa(mundo); atualizarHistoria(mundo); } });
+
+// ---------------- ficha de um prédio (modo Cidade) ----------------
+let predioSelecionado = 0;
+function mostrarPredio(): void {
+  if (!mundo?.cidade || !predioSelecionado) return;
+  desenharFichaPredio(mundo, predioSelecionado, (id) => { const p = mundo!.pessoa(id); if (p) { predioSelecionado = 0; selecionar(p); cena.aproximar(p.x, p.z); } }, () => { predioSelecionado = 0; $('ficha').classList.add('escondido'); });
+}
 
 // ---------------- gravar ----------------
 $('btnGravar').addEventListener('click', async () => {
@@ -227,7 +239,15 @@ cena.renderer.domElement.addEventListener('pointerup', (e) => {
   const ponto = cena.pontoNoChao(e.clientX, e.clientY);
   if (!ponto) return;
   const m = mundo;
-  if (ferramenta === 'inspecionar') selecionar(cena.pessoaPerto(ponto, 3));
+  if (ferramenta === 'inspecionar') {
+    const p = cena.pessoaPerto(ponto, 3);
+    // na cidade: clicou num prédio (e não numa pessoa)? mostra o que acontece lá dentro
+    const pr = !p && m.cidade ? m.cidade.predios.find((x) => Math.abs(x.x - ponto.x) < x.w / 2 + 0.5 && Math.abs(x.z - ponto.z) < x.d / 2 + 0.5) : undefined;
+    if (pr) { cena.selecionada = null; predioSelecionado = pr.id; mostrarPredio(); }
+    else { predioSelecionado = 0; selecionar(p); }
+  }
+  else if (ferramenta === 'incendio') { if (!poderIncendio(m, ponto.x, ponto.z)) mostrarToast('Clique em cima de um prédio.'); atualizarHistoria(m); }
+  else if (ferramenta === 'doenca') { poderEpidemia(m, ponto.x, ponto.z); atualizarHistoria(m); }
   else if (ferramenta === 'meteoro') cena.efeitoMeteoro(ponto.x, ponto.z, m.cfg.raioMeteoro, () => { m.meteoro(ponto.x, ponto.z); atualizarHistoria(m); });
   else if (ferramenta === 'comida') { cena.efeitoChuvaDeComida(ponto.x, ponto.z); m.chuvaDeComida(ponto.x, ponto.z); atualizarHistoria(m); }
   else if (ferramenta === 'emocao') { m.ondaDeEmocao(ponto.x, ponto.z, $<HTMLSelectElement>('selEmocaoPoder').value as NomeEmocao, 60); atualizarHistoria(m); }
@@ -317,6 +337,9 @@ function atualizarLegenda(): void {
   else if (m === 'idade') l.innerHTML = c('hsl(216,75%,50%)', 'Criança') + c('hsl(108,75%,50%)', 'Adulto') + c('hsl(0,75%,50%)', 'Idoso');
   else if (m === 'fome') l.innerHTML = c('hsl(119,85%,50%)', 'Satisfeito') + c('hsl(0,85%,50%)', 'Faminto');
   else if (m === 'emocao') l.innerHTML = EMOCOES.map((k: NomeEmocao) => c(COR_EMOCAO[k], `${EMOJI[k]} ${NOME_EMOCAO[k]}`)).join('');
+  else if (m === 'profissao') l.innerHTML = c('#1f3f8f', 'Polícia') + c('#c0392b', 'Bombeiro') + c('#ffffff', 'Saúde') + c('#7a5ad0', 'Professor') + c('#e07a1f', 'Operário') + c('#4f7fbf', 'Escritório') + c('#3c9a5b', 'Comércio') + c('#d4af37', 'Dono de negócio') + c('#6b4a2e', 'Desempregado') + c('#f0b450', 'Estudante') + c('#b0b0b0', 'Aposentado');
+  else if (m === 'renda') l.innerHTML = c('hsl(0,80%,45%)', 'Pouco dinheiro') + c('hsl(60,80%,45%)', 'Médio') + c('hsl(119,80%,45%)', 'Muito');
+  else if (m === 'estado' && mundo?.cidade) l.innerHTML = c('#2f7fd0', 'Trabalhando') + c('#f0b450', 'Estudando') + c('#9a8a7a', 'Em casa') + c('#4b5fa8', 'Dormindo') + c('#bfc8d4', 'A caminho') + c('#3c9a5b', 'Compras') + c('#8a4fc0', 'Bar') + c('#7ed957', 'Passeando') + c('#ffffff', 'Igreja') + c('#d92b2b', 'Hospital') + c('#1f3f8f', 'Patrulha') + c('#e07a1f', 'Preso') + c('#ffd200', 'Protesto');
   else if (m === 'estado') l.innerHTML = c('#9fb4c8', 'Passeando') + c('#3fae3f', 'Comendo') + c('#e08a2e', 'Caçando') + c('#8d6e63', 'Domesticando') + c('#4b5fa8', 'Dormindo') + c('#1fb5c9', 'Construindo') + c('#2e7d32', 'Juntando') + c('#ff66cc', 'Negociando') + c('#f2d43a', 'Conversando') + c('#111111', 'Roubando') + c('#ff2020', 'Brigando') + c('#9b7fe0', 'Com medo');
   else l.innerHTML = c('hsl(238,80%,50%)', 'Baixo') + c('hsl(119,80%,50%)', 'Médio') + c('hsl(0,80%,50%)', 'Alto');
 }
@@ -389,12 +412,12 @@ function quadro(agora: number): void {
     atualizarNumeros(m);
     desenharGrafico(m);
     atualizarHistoria(m);
+    const fichaEl = $('ficha');
     if (cena.selecionada) {
       if (cena.selecionada.saude === -999) cena.seguir = false;
-      const fichaEl = $('ficha');
       // não redesenha enquanto o mouse está em cima (para dar para clicar nos botões)
       if (!fichaEl.matches(':hover')) desenharFicha(m, cena.selecionada, acoesFicha);
-    }
+    } else if (predioSelecionado && !fichaEl.matches(':hover')) mostrarPredio();
   }
   if (agora - ultimoMapa > 250 && !modoLimpo && !$('ladoDireito').classList.contains('recolhido')) {
     ultimoMapa = agora;

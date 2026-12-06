@@ -17,6 +17,8 @@ import { AnimaisVisual } from './animaisVisual';
 import { Personagens, type ModoCor } from './personagens';
 import { Rotulos } from './rotulos';
 import { ConstrucoesVisual } from './construcoesVisual';
+import { CidadeVisual } from './cidadeVisual';
+import { posicaoVisual } from './posicao';
 import { MADEIRA_MAX } from '../simulacao/recursos';
 
 export type { ModoCor };
@@ -38,6 +40,8 @@ export class Cena {
   personagens?: Personagens;
   animais?: AnimaisVisual;
   construcoes?: ConstrucoesVisual;
+  cidade?: CidadeVisual;
+  mostrarPlacas = true;
   private arvoresMesh?: THREE.InstancedMesh;
   private tocosMesh?: THREE.InstancedMesh;
   private pedreirasMesh?: THREE.InstancedMesh;
@@ -116,6 +120,8 @@ export class Cena {
     this.personagens?.dispose();
     this.animais?.dispose();
     this.construcoes?.dispose();
+    this.cidade?.dispose();
+    this.cidade = undefined;
     this.rotulos.dispose();
     this.selecionada = null;
     const t = mundo.terreno;
@@ -214,11 +220,20 @@ export class Cena {
     mundo.mudouConstrucoes = true;
     this.grupoMundo.add(this.personagens.grupo, this.animais.grupo, this.construcoes.grupo);
 
-    // câmera perto do primeiro povo
-    const p0 = mundo.pessoas[0];
-    const cx = p0 ? p0.x : 0, cz = p0 ? p0.z : 0;
-    this.controles.target.set(cx, t.altura(cx, cz), cz);
-    this.camera.position.set(cx + 30, t.altura(cx, cz) + 35, cz + 45);
+    if (mundo.cidade) {
+      // modo Cidade: ruas, prédios, carros…
+      this.cidade = new CidadeVisual(mundo);
+      this.grupoMundo.add(this.cidade.grupo);
+      const L = mundo.cidade.L;
+      this.controles.target.set(0, t.altura(0, 0), 0);
+      this.camera.position.set(L * 0.35, t.altura(0, 0) + L * 0.55, L * 0.75);
+    } else {
+      // câmera perto do primeiro povo
+      const p0 = mundo.pessoas[0];
+      const cx = p0 ? p0.x : 0, cz = p0 ? p0.z : 0;
+      this.controles.target.set(cx, t.altura(cx, cz), cz);
+      this.camera.position.set(cx + 30, t.altura(cx, cz) + 35, cz + 45);
+    }
     this.controles.maxDistance = tam * 1.4;
     this.scene.fog = new THREE.Fog(0x9fd0f0, tam * 0.9, tam * 2.6);
   }
@@ -234,13 +249,14 @@ export class Cena {
     this.personagens!.atualizar(m, alpha, agora, minPorSeg);
     this.animais!.atualizar(m, alpha, agora);
     this.construcoes!.atualizar(m, agora);
+    this.cidade?.atualizar(m, alpha, agora, this.camera, this.mostrarPlacas);
     if (agora - this.ultimaArvore > 1500) { this.ultimaArvore = agora; this.atualizarArvores(); }
     this.rotulos.atualizar(m, this.camera, alpha, this.selecionada);
     if (agora - this.ultimaCorArbustos > 400) { this.atualizarCorArbustos(); this.ultimaCorArbustos = agora; }
 
     const sel = this.selecionada;
     if (sel && sel.saude !== -999) {
-      const x = sel.px + (sel.x - sel.px) * alpha, z = sel.pz + (sel.z - sel.pz) * alpha;
+      const [x, z] = posicaoVisual(sel, alpha);
       this.anel.visible = true;
       this.anel.position.set(x, m.terreno.altura(x, z) + 0.12, z);
       if (this.seguir) {
@@ -335,6 +351,7 @@ export class Cena {
   pessoaPerto(ponto: THREE.Vector3, raio = 3): Pessoa | null {
     let melhor: Pessoa | null = null, dMin = raio * raio;
     for (const p of this.mundo.pessoas) {
+      if (p.emCasa && this.mundo.cidade) continue; // dentro de um prédio: clica no prédio para ver
       const d = (p.x - ponto.x) ** 2 + (p.z - ponto.z) ** 2;
       if (d < dMin) { dMin = d; melhor = p; }
     }

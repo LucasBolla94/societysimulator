@@ -4,6 +4,7 @@
 // ============================================================
 
 import * as THREE from 'three';
+import { posicaoVisual } from './posicao';
 import type { Pessoa } from '../simulacao/entidades';
 import type { Mundo } from '../simulacao/mundo';
 import { EMOJI, emocaoDominante, emocoesBase } from '../simulacao/emocoes';
@@ -120,7 +121,8 @@ export class Rotulos {
     // quem está perto da câmera (os outros não precisam de rótulo)
     const perto: { p: Pessoa; d: number; ordem: number; x: number; y: number; z: number }[] = [];
     for (const p of m.pessoas) {
-      const x = p.px + (p.x - p.px) * alpha, z = p.pz + (p.z - p.pz) * alpha;
+      if (p.emCasa && p !== selecionada) continue; // dentro de casa/prédio: sem balão
+      const [x, z] = posicaoVisual(p, alpha);
       const dx = x - cam.x, dz = z - cam.z;
       const dHoriz = dx * dx + dz * dz;
       const importante = p === selecionada || m.acompanhados.has(p.id);

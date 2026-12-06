@@ -49,11 +49,34 @@ export function iniciarTelaConfig(aoComecar: (cfg: Config) => void, aoCarregar: 
   }).join('');
 
   const campos = () => tela.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-cfg]');
+  // chaves com ponto: "religioes.catolica" → cfg.religioes.catolica
+  const ler = (k: string): unknown => k.split('.').reduce<unknown>((o, p) => (o as Record<string, unknown> | undefined)?.[p], cfg);
+  const gravar = (k: string, v: unknown) => {
+    const partes = k.split('.');
+    const dono = partes.slice(0, -1).reduce<Record<string, unknown>>((o, p) => o[p] as Record<string, unknown>, cfg as unknown as Record<string, unknown>);
+    dono[partes[partes.length - 1]] = v;
+  };
+  const marcarModo = () => {
+    document.body.classList.toggle('modo-cidade', cfg.modo === 'era-moderna');
+    // se a aba aberta sumiu, volta para Início
+    const aberta = tela.querySelector<HTMLButtonElement>('.abas button.ativo');
+    if (aberta && getComputedStyle(aberta).display === 'none') tela.querySelector<HTMLButtonElement>('.abas button[data-aba="inicio"]')!.click();
+  };
   const formatar = (v: number, f?: string) =>
     f === 'x' ? `${v}x` : f === '%' ? `${v}%` : f === 'pct' ? `${Math.round(v * 1000) / 10}%` : f === 'seg' ? (v >= 60 ? `${Math.round((v / 60) * 10) / 10} min` : `${v} s`) : String(v);
 
   function resumo(): void {
     const dur = formatar(cfg.segundosPorDia, 'seg');
+    if (cfg.modo === 'era-moderna') {
+      const N = cfg.quadras > 0 ? cfg.quadras : Math.max(5, Math.min(36, Math.round(Math.sqrt(cfg.populacaoInicial / 13))));
+      $('cfgResumo').innerHTML = `
+        <div>🏙️ Cidade${cfg.nomeCidade ? ` <b>${cfg.nomeCidade}</b>` : ''} com <b>${fmt(cfg.populacaoInicial)}</b> habitantes em ${N}×${N} quarteirões</div>
+        <div>🏠 Casas, prédios, comércio, escritórios, fábricas, escola, hospital, polícia, bombeiros, prefeitura</div>
+        <div>🗣️ ${cfg.idiomasEraModerna === 'reais' ? 'Idiomas reais' : 'Idiomas inventados'}${cfg.imigrantes > 0 ? ` · ${Math.round(cfg.imigrantes * 100)}% imigrantes` : ''}</div>
+        <div>💵 Salário mínimo R$ ${fmt(cfg.salarioMinimo)} · aluguel médio R$ ${fmt(cfg.aluguelMedio)} · desemprego ${Math.round(cfg.desempregoInicial * 100)}%</div>
+        <div>🗳️ Eleição a cada ${cfg.anosEntreEleicoes} ano(s) · ⏱️ em 1x, 1 dia = <b>${dur}</b></div>`;
+      return;
+    }
     $('cfgResumo').innerHTML = `
       <div>👥 <b>${fmt(cfg.populacaoInicial)}</b> pessoas em <b>${cfg.gruposIniciais}</b> povo(s)${cfg.idiomasDiferentesPorGrupo ? ', cada um com seu idioma' : ', todos com o mesmo idioma'}</div>
       <div>🗺️ Ilha de ${fmt(cfg.tamanhoMapa)} m · 🌳 ${fmt(cfg.arbustos)} arbustos · 🌲 ${fmt(cfg.arvores)} árvores · 🪨 ${fmt(cfg.pedreiras)} pedreiras</div>
@@ -63,15 +86,15 @@ export function iniciarTelaConfig(aoComecar: (cfg: Config) => void, aoCarregar: 
   }
 
   function preencherCampos(): void {
-    const c = cfg as unknown as Record<string, unknown>;
     const ativo = document.activeElement;
     for (const el of campos()) {
       if (el === ativo) continue; // não atrapalha quem está digitando
-      const v = c[el.dataset.cfg!];
+      const v = ler(el.dataset.cfg!);
       if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = Boolean(v);
       else el.value = String(v);
     }
-    tela.querySelectorAll<HTMLOutputElement>('[data-out]').forEach((o) => { o.textContent = formatar(Number(c[o.dataset.out!]), o.dataset.fmt); });
+    tela.querySelectorAll<HTMLOutputElement>('[data-out]').forEach((o) => { o.textContent = formatar(Number(ler(o.dataset.out!)), o.dataset.fmt); });
+    marcarModo();
     for (const t of TRACOS) {
       if ($(`cfg_${t}`) !== ativo) $<HTMLInputElement>(`cfg_${t}`).value = String(cfg.personalidadeMedia[t]);
       $(`out_${t}`).textContent = String(cfg.personalidadeMedia[t]);
@@ -87,11 +110,13 @@ export function iniciarTelaConfig(aoComecar: (cfg: Config) => void, aoCarregar: 
   }
 
   function lerCampo(el: HTMLInputElement | HTMLSelectElement): void {
-    const c = cfg as unknown as Record<string, unknown>;
     const k = el.dataset.cfg!;
-    if (el instanceof HTMLInputElement && el.type === 'checkbox') c[k] = el.checked;
-    else if (typeof c[k] === 'number') { const v = Number(el.value); if (Number.isFinite(v)) c[k] = v; }
-    else c[k] = el.value;
+    if (el instanceof HTMLInputElement && el.type === 'checkbox') gravar(k, el.checked);
+    else if (typeof ler(k) === 'number') { const v = Number(el.value); if (Number.isFinite(v)) gravar(k, v); }
+    else gravar(k, el.value);
+    // trocou para o modo Cidade: ajusta o que faz sentido (dia mais longo, população média)
+    if (k === 'modo' && cfg.modo === 'era-moderna' && cfg.segundosPorDia < 300) { cfg.segundosPorDia = 480; cfg.idiomasEraModerna = 'reais'; cfg.gruposIniciais = 1; if (cfg.populacaoInicial > 2500) cfg.populacaoInicial = 1200; }
+    if (k === 'modo' && cfg.modo === 'genese' && cfg.segundosPorDia > 300) cfg.segundosPorDia = 120;
     preencher();
   }
 
